@@ -6,6 +6,7 @@ modelPath,
 position = [0, 0, 0],
 rotation = [0, 0, 0],
 onSelect, 
+objectRef,
 }) {
 const { scene } = useGLTF(modelPath);
 
@@ -17,6 +18,7 @@ const clonedScene = useMemo(
 
 return (
 <primitive
+ref = {objectRef}
 object={clonedScene}
 position={position}
 rotation={rotation}

@@ -11,11 +11,13 @@ room,
 objects = [],
 selectedObjectId,
 onSelectObject,
+onMoveObject,
 }) {
 
 // Определяем, какую геометрию нужно показать
 const modelType = room?.model ?? 'basic-room';
 const objectRefs = useRef ({});
+const orbitControlsRef = useRef ();
 const selectedObject = objects.find(
 (object) => object.id === selectedObjectId
 );
@@ -49,13 +51,14 @@ return (
            position={object.position}
            rotation={object.rotation}
            onSelect={() => onSelectObject?.(object.id)}
+           objectRef={(node) => {
+objectRefs.current[object.id] = node;
+}}
 />
         
       </Suspense>
 );
 })}
-
-{/* Диван */}
 
 {/* Управление камерой */}
 <OrbitControls
@@ -65,6 +68,7 @@ minDistance={5}
 maxDistance={18}
 target={[0, 1, 0]}
 />
+
 </Canvas>
 );
 }
