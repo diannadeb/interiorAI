@@ -1,8 +1,11 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import RoomModel from './RoomModel';
+import ProductModel from './ProductModel';
+import { products } from '../data/products';
 
-export default function Room3D({ room }) {
+
+export default function Room3D({ room, objects = [] }) {
 // Определяем, какую геометрию нужно показать
 const modelType = room?.model ?? 'basic-room';
 
@@ -19,6 +22,24 @@ intensity={2}
 
 {/* Геометрия комнаты */}
 {modelType === 'basic-room' && <RoomModel />}
+{/* Предметы пользователя */}
+{objects.map((object) => {
+const product = products.find(
+(item) => item.id === object.productId
+);
+
+if (!product?.model3D) return null;
+
+return (
+<ProductModel
+key={object.id}
+modelPath={product.model3D}
+position={object.position}
+rotation={object.rotation}
+/>
+);
+})}
+
 {/* Диван */}
 
 {/* Управление камерой */}
