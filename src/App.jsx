@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import './App.css';
+import Room3D from './Room3D';
 
 const products = [
 { id: 1, name: 'Напольная лампа', category: 'Освещение', price: '5 990 ₽', emoji: '💡' },
@@ -64,18 +65,7 @@ onChange={event => setSearch(event.target.value)}
 </div>
 
 <div className="room">
-<div className="room-label">3D ПРОСТРАНСТВО</div>
-<div className="room-scene">
-<div className="window"></div>
-<div className="sofa">SOFA</div>
-<div className="table"></div>
-<div className="plant">🌿</div>
-{selected.map((item, index) => (
-<div className="added-item" key={`${item.id}-${index}`}>
-{item.emoji}
-</div>
-))}
-</div>
+  <Room3D />
 </div>
 
 <div className="room-footer">

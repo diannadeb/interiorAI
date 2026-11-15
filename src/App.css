@@ -182,3 +182,16 @@
     border-right-color: var(--border);
   }
 }
+.room {
+margin-top: 20px;
+height: 430px;
+padding: 18px;
+background: #e8e4d9;
+border-radius: 16px;
+overflow: hidden;
+}
+
+.room canvas {
+width: 100%;
+height: 100%;
+}
