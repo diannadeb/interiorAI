@@ -1,111 +1,292 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+* {
+box-sizing: border-box;
 }
 
 body {
-  margin: 0;
+margin: 0;
+font-family: Arial, sans-serif;
+color: #292820;
+background: #f6f5f1;
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+button, input {
+font: inherit;
 }
 
-h1,
+button {
+cursor: pointer;
+}
+
+.topbar {
+height: 68px;
+padding: 0 32px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+background: #fff;
+border-bottom: 1px solid #e9e7df;
+}
+
+.logo {
+font-size: 24px;
+font-weight: 700;
+letter-spacing: -1px;
+}
+
+.logo span {
+color: #9a8967;
+}
+
+.topbar-right {
+color: #777;
+font-size: 14px;
+}
+
+.topbar-right span {
+color: #7b9a72;
+margin-left: 8px;
+}
+
+.workspace {
+display: grid;
+grid-template-columns: 310px 1fr;
+min-height: calc(100vh - 68px);
+}
+
+.sidebar {
+background: white;
+padding: 28px 22px;
+border-right: 1px solid #e9e7df;
+}
+
+h1, h2, p {
+margin-top: 0;
+}
+
 h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+font-size: 21px;
+margin-bottom: 8px;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+.muted {
+color: #929087;
+font-size: 13px;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+.search, .ai-search input {
+width: 100%;
+padding: 13px;
+border: 1px solid #e5e2d9;
+border-radius: 10px;
+outline: none;
+background: #faf9f6;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.search:focus, .ai-search input:focus {
+border-color: #a39576;
+}
+
+.product-list {
+margin-top: 22px;
+}
+
+.product {
+display: flex;
+align-items: center;
+gap: 10px;
+padding: 13px 0;
+border-bottom: 1px solid #eee;
+}
+
+.product-icon {
+width: 43px;
+height: 43px;
+display: grid;
+place-items: center;
+background: #f2f0e9;
+border-radius: 10px;
+font-size: 22px;
+}
+
+.product-info {
+flex: 1;
+display: flex;
+flex-direction: column;
+gap: 5px;
+min-width: 0;
+}
+
+.product-info strong {
+font-size: 12px;
+}
+
+.product-info span {
+color: #8a887f;
+font-size: 12px;
+}
+
+.product button {
+border: 0;
+background: #e9e5d9;
+border-radius: 8px;
+width: 30px;
+height: 30px;
+font-size: 20px;
+}
+
+.room-section {
+padding: 30px;
+min-width: 0;
+}
+
+.room-heading, .room-footer {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 12px;
+}
+
+.room-heading h1 {
+font-size: 25px;
+margin-bottom: 7px;
+}
+
+.view-button {
+background: white;
+border: 1px solid #e5e2d9;
+padding: 11px 16px;
+border-radius: 9px;
+}
+
+.room {
+margin-top: 20px;
+height: 430px;
+padding: 18px;
+background: #e8e4d9;
+border-radius: 16px;
+}
+
+.room-label {
+font-size: 10px;
+color: #8d887b;
+letter-spacing: 2px;
+}
+
+.room-scene {
+position: relative;
+overflow: hidden;
+margin: 24px auto 0;
+width: min(90%, 650px);
+height: 330px;
+background: linear-gradient(145deg, #e7dfd0 0 50%, #c9bba5 50%);
+border: 7px solid #fff;
+box-shadow: 0 12px 30px #756c5930;
+}
+
+.window {
+position: absolute;
+top: 25px;
+left: 35%;
+width: 28%;
+height: 100px;
+background: #d6e4e4;
+border: 7px solid #fff;
+}
+
+.sofa {
+position: absolute;
+bottom: 42px;
+left: 20%;
+width: 45%;
+height: 85px;
+display: grid;
+place-items: center;
+background: #b4a18b;
+border-radius: 16px 16px 7px 7px;
+color: white;
+font-size: 12px;
+letter-spacing: 3px;
+}
+
+.table {
+position: absolute;
+bottom: 15px;
+right: 15%;
+width: 100px;
+height: 45px;
+background: #8c7259;
+border-radius: 50%;
+}
+
+.plant {
+position: absolute;
+right: 12%;
+bottom: 95px;
+font-size: 45px;
+}
+
+.added-item {
+position: relative;
+display: inline-block;
+margin: 12px;
+font-size: 30px;
+}
+
+.room-footer {
+margin: 14px 0 26px;
+color: #777;
+font-size: 13px;
+}
+
+.room-footer button {
+background: none;
+border: none;
+color: #88785c;
+}
+
+.ai-search {
+background: white;
+border: 1px solid #e9e7df;
+padding: 20px;
+border-radius: 14px;
+}
+
+.ai-search strong {
+font-size: 15px;
+}
+
+.ai-search input {
+margin-top: 8px;
+}
+
+@media (max-width: 700px) {
+.topbar {
+padding: 0 16px;
+}
+
+.workspace {
+grid-template-columns: 1fr;
+}
+
+.sidebar {
+border-right: 0;
+border-bottom: 1px solid #e9e7df;
+}
+
+.room-section {
+padding: 18px 12px;
+}
+
+.room {
+height: 330px;
+}
+
+.room-scene {
+height: 235px;
+width: 100%;
+}
+
+.room-heading h1 {
+font-size: 20px;
+}
 }

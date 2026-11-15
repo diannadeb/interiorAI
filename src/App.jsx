@@ -1,122 +1,102 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import './App.css';
+
+const products = [
+{ id: 1, name: 'Напольная лампа', category: 'Освещение', price: '5 990 ₽', emoji: '💡' },
+{ id: 2, name: 'Мягкое кресло', category: 'Мебель', price: '12 500 ₽', emoji: '🪑' },
+{ id: 3, name: 'Журнальный столик', category: 'Мебель', price: '8 200 ₽', emoji: '🪵' },
+{ id: 4, name: 'Декоративная ваза', category: 'Декор', price: '1 490 ₽', emoji: '🏺' },
+];
 
 function App() {
-  const [count, setCount] = useState(0)
+const [search, setSearch] = useState('');
+const [selected, setSelected] = useState([]);
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const filteredProducts = products.filter(product =>
+product.name.toLowerCase().includes(search.toLowerCase()) ||
+product.category.toLowerCase().includes(search.toLowerCase())
+);
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function addProduct(product) {
+setSelected([...selected, product]);
 }
 
-export default App
+return (
+<div className="app">
+<header className="topbar">
+<div className="logo">interior<span>AI</span></div>
+<div className="topbar-right">Мой проект <span>●</span></div>
+</header>
+
+<main className="workspace">
+<aside className="sidebar">
+<h2>Каталог</h2>
+<p className="muted">Предметы интерьера</p>
+
+<input
+className="search"
+placeholder="Найти мебель..."
+value={search}
+onChange={event => setSearch(event.target.value)}
+/>
+
+<div className="product-list">
+{filteredProducts.map(product => (
+<div className="product" key={product.id}>
+<div className="product-icon">{product.emoji}</div>
+<div className="product-info">
+<strong>{product.name}</strong>
+<span>{product.price}</span>
+</div>
+<button onClick={() => addProduct(product)}>+</button>
+</div>
+))}
+</div>
+</aside>
+
+<section className="room-section">
+<div className="room-heading">
+<div>
+<h1>Моя комната</h1>
+<p className="muted">Создайте интерьер своей мечты</p>
+</div>
+<button className="view-button">Вид сверху</button>
+</div>
+
+<div className="room">
+<div className="room-label">3D ПРОСТРАНСТВО</div>
+<div className="room-scene">
+<div className="window"></div>
+<div className="sofa">SOFA</div>
+<div className="table"></div>
+<div className="plant">🌿</div>
+{selected.map((item, index) => (
+<div className="added-item" key={`${item.id}-${index}`}>
+{item.emoji}
+</div>
+))}
+</div>
+</div>
+
+<div className="room-footer">
+<span>Добавлено предметов: {selected.length}</span>
+<button onClick={() => setSelected([])}>Очистить комнату</button>
+</div>
+
+<div className="ai-search">
+<div>
+<strong>Что хотите добавить?</strong>
+<p className="muted">Опишите предмет, который ищете</p>
+</div>
+<input
+placeholder="Например: уютная напольная лампа..."
+onChange={event => setSearch(event.target.value)}
+/>
+</div>
+</section>
+</main>
+</div>
+);
+}
+
+export default App;
