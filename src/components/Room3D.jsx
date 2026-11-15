@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import RoomModel from './RoomModel';
 import EditableProduct from './EditableProduct';
 import { products } from '../data/products';
@@ -16,6 +16,8 @@ onMoveObject,
 onStepObject,
 onDimensions,
 }) {
+const [isDraggingObject, setIsDraggingObject] = useState(false);
+
 const modelType = room?.model ?? 'basic-room';
 
 return (
@@ -64,6 +66,7 @@ onStep={(dx, dz) =>
 onStepObject?.(object.id, dx, dz)
 }
 onDimensions={onDimensions}
+onDragStateChange={setIsDraggingObject}
 />
 </Suspense>
 );
@@ -71,7 +74,7 @@ onDimensions={onDimensions}
 
 <OrbitControls
 makeDefault
-enabled={interactionMode !== 'moving'}
+enabled={!isDraggingObject}
 enablePan={true}
 enableZoom={true}
 minDistance={5}

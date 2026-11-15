@@ -1,4 +1,3 @@
-
 import { useRef, useEffect } from 'react';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -6,6 +5,35 @@ import { Plane, Vector2, Vector3 } from 'three';
 import ProductModel from './ProductModel';
 
 const floorPlane = new Plane(new Vector3(0, 1, 0), 0);
+
+const arrowButtonStyle = {
+width: '62px',
+height: '54px',
+display: 'flex',
+flexDirection: 'column',
+alignItems: 'center',
+justifyContent: 'center',
+gap: '1px',
+border: '1px solid rgba(255,255,255,0.16)',
+borderRadius: '13px',
+background: 'linear-gradient(145deg, #414b5e, #293241)',
+color: '#ffffff',
+cursor: 'pointer',
+boxShadow: '0 3px 8px rgba(0,0,0,0.25)',
+touchAction: 'none',
+};
+
+const arrowSymbolStyle = {
+fontSize: '23px',
+lineHeight: '22px',
+fontWeight: '700',
+};
+
+const axisLabelStyle = {
+fontSize: '10px',
+lineHeight: '12px',
+color: '#cbd5e1',
+};
 
 export default function EditableProduct({
 object,
@@ -16,6 +44,7 @@ onSelect,
 onMove,
 onStep,
 onDimensions,
+onDragStateChange,
 }) {
 const groupRef = useRef();
 const dragRef = useRef(null);
@@ -26,6 +55,15 @@ const { camera, raycaster, gl } = useThree();
 useEffect(() => {
 lastValidPosition.current = [...object.position];
 }, [object.position]);
+
+useEffect(() => {
+return () => {
+if (dragRef.current) {
+gl.domElement.style.touchAction = '';
+onDragStateChange?.(false);
+}
+};
+}, [gl, onDragStateChange]);
 
 function getFloorPoint(event) {
 const rect = gl.domElement.getBoundingClientRect();
@@ -60,7 +98,9 @@ target: event.target,
 };
 
 event.target.setPointerCapture?.(event.pointerId);
+
 gl.domElement.style.touchAction = 'none';
+onDragStateChange?.(true);
 }
 
 function handlePointerMove(event) {
@@ -105,10 +145,17 @@ dragRef.current.pointerId
 );
 
 dragRef.current = null;
+
 gl.domElement.style.touchAction = '';
+onDragStateChange?.(false);
 }
 
-const productGroup = (
+function handleArrowClick(event, dx, dz) {
+event.stopPropagation();
+onStep?.(dx, dz);
+}
+
+return (
 <group
 ref={groupRef}
 position={object.position}
@@ -138,28 +185,105 @@ productId={object.id}
 <Html position={[0, 1.3, 0]} center>
 <div
 style={{
-display: 'grid',
-gridTemplateColumns: 'repeat(3, 42px)',
-gridTemplateRows: 'repeat(2, 42px)',
-gap: '5px',
-padding: '7px',
-borderRadius: '12px',
-background: 'rgba(30, 30, 30, 0.88)',
+display: 'flex',
+flexDirection: 'column',
+alignItems: 'center',
+gap: '7px',
+padding: '10px',
+borderRadius: '17px',
+border: '1px solid rgba(255,255,255,0.12)',
+background: 'rgba(24, 31, 43, 0.94)',
+boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
+backdropFilter: 'blur(8px)',
 touchAction: 'none',
+userSelect: 'none',
+}}
+>
+<div
+style={{
+color: '#f1f5f9',
+fontSize: '11px',
+fontWeight: '600',
+letterSpacing: '0.3px',
+}}
+>
+ПЕРЕМЕЩЕНИЕ
+</div>
+
+<div
+style={{
+display: 'grid',
+gridTemplateColumns: 'repeat(3, 62px)',
+gridTemplateRows: 'repeat(3, 54px)',
+gap: '5px',
 }}
 >
 <div />
-<button onClick={() => onStep?.(0, -1)}>↑</button>
+
+<button
+style={arrowButtonStyle}
+title="Движение по оси Z в отрицательную сторону"
+onPointerDown={event => event.stopPropagation()}
+onClick={event => handleArrowClick(event, 0, -1)}
+>
+<span style={arrowSymbolStyle}>↑</span>
+<span style={axisLabelStyle}>Z−</span>
+</button>
+
 <div />
 
-<button onClick={() => onStep?.(-1, 0)}>←</button>
-<button onClick={() => onStep?.(0, 1)}>↓</button>
-<button onClick={() => onStep?.(1, 0)}>→</button>
+<button
+style={arrowButtonStyle}
+title="Движение по оси X в отрицательную сторону"
+onPointerDown={event => event.stopPropagation()}
+onClick={event => handleArrowClick(event, -1, 0)}
+>
+<span style={arrowSymbolStyle}>←</span>
+<span style={axisLabelStyle}>X−</span>
+</button>
+
+<div
+style={{
+display: 'flex',
+alignItems: 'center',
+justifyContent: 'center',
+borderRadius: '13px',
+background: 'rgba(255,255,255,0.07)',
+color: '#cbd5e1',
+fontSize: '10px',
+fontWeight: '600',
+}}
+>
+25 см
+</div>
+
+<button
+style={arrowButtonStyle}
+title="Движение по оси X в положительную сторону"
+onPointerDown={event => event.stopPropagation()}
+onClick={event => handleArrowClick(event, 1, 0)}
+>
+<span style={arrowSymbolStyle}>→</span>
+<span style={axisLabelStyle}>X+</span>
+</button>
+
+<div />
+
+<button
+style={arrowButtonStyle}
+title="Движение по оси Z в положительную сторону"
+onPointerDown={event => event.stopPropagation()}
+onClick={event => handleArrowClick(event, 0, 1)}
+>
+<span style={arrowSymbolStyle}>↓</span>
+<span style={axisLabelStyle}>Z+</span>
+</button>
+
+<div />
+</div>
 </div>
 </Html>
 )}
 </group>
 );
-
-return productGroup;
 }
