@@ -1,7 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import RoomModel from './RoomModel';
-import SofaModel from './SofaModel';
 
 export default function Room3D({ room }) {
 // Определяем, какую геометрию нужно показать
@@ -21,7 +20,6 @@ intensity={2}
 {/* Геометрия комнаты */}
 {modelType === 'basic-room' && <RoomModel />}
 {/* Диван */}
-<SofaModel />
 
 {/* Управление камерой */}
 <OrbitControls

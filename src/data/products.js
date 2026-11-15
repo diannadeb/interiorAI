@@ -1,4 +1,25 @@
 export const products = [
+
+    {
+id: 'sofa-001',
+name: 'Диван Reversi',
+category: 'furniture',
+subcategory: 'sofas',
+description: 'Современный мягкий диван',
+images: [],
+model3D: '/models/sofa.glb',
+price: 45000,
+attributes: {
+material: 'Ткань',
+color: 'Нейтральный',
+style: 'Современный',
+},
+tags: ['диван', 'мягкий', 'sofa'],
+placement: {
+surface: 'floor',
+},
+},
+
 {
 id: 'lamp-001',
 name: 'Напольная лампа',
