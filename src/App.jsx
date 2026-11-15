@@ -1,4 +1,3 @@
-
 import { useState, useCallback } from 'react';
 import './App.css';
 import Room3D from './components/Room3D';
@@ -100,7 +99,7 @@ return updated;
 setSelectedObjectId(null);
 }
 
-// Проверяем новую позицию перед сохранением
+// Проверяем каждое изменение позиции во время перетаскивания
 function moveObject(objectId, newPosition) {
 const currentObject = objects.find(
 object => object.id === objectId
@@ -108,25 +107,37 @@ object => object.id === objectId
 
 if (!currentObject) return false;
 
-if (currentObject.supportSurface === 'floor') {
+const product = products.find(
+item => item.id === currentObject.productId
+);
+
+if (!product) return false;
+
+const rules = getPlacementRules(product);
 const dimensions = objectDimensions[objectId];
 
+const safePosition = [...newPosition];
+
+// Не разрешаем менять высоту предметам, которые стоят на полу
+if (!rules.canMoveVertically) {
+safePosition[1] = currentObject.position[1];
+}
+
+if (currentObject.supportSurface === 'floor') {
 const isValid = canFitObjectOnFloor(
 currentRoom,
-newPosition,
+safePosition,
 dimensions,
 currentObject.rotation
 );
 
-if (!isValid) {
-return false;
-}
+if (!isValid) return false;
 }
 
 setObjects(previousObjects =>
 previousObjects.map(object =>
 object.id === objectId
-? { ...object, position: newPosition }
+? { ...object, position: safePosition }
 : object
 )
 );
@@ -228,3 +239,4 @@ onChange={event => setSearch(event.target.value)}
 }
 
 export default App;
+

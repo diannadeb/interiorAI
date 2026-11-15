@@ -37,7 +37,6 @@ maxZ: Math.max(...zCoordinates),
 
 const EPSILON = 0.000001;
 
-// Проверяем, лежит ли точка на отрезке
 function isPointOnSegment(point, start, end) {
 const [x, z] = point;
 const [x1, z1] = start;
@@ -57,7 +56,6 @@ z <= Math.max(z1, z2) + EPSILON
 );
 }
 
-// Проверяем, находится ли точка внутри комнаты
 export function isPointInsideRoom(room, point) {
 const outline = room?.geometry?.floor?.outline;
 
@@ -87,7 +85,6 @@ if (intersects) inside = !inside;
 return inside;
 }
 
-// Проверяем, пересекаются ли два отрезка
 function segmentsIntersect(a, b, c, d) {
 function orientation(p, q, r) {
 return (
@@ -109,20 +106,29 @@ return (
 );
 }
 
-// Проверяем, находится ли точка строго внутри прямоугольника
-function isPointStrictlyInsideRectangle(point, corners) {
-const xs = corners.map(corner => corner[0]);
-const zs = corners.map(corner => corner[1]);
+// Проверяем точку относительно повёрнутого прямоугольника
+function isPointStrictlyInsideRectangle(
+point,
+centerX,
+centerZ,
+halfWidth,
+halfDepth,
+cos,
+sin
+) {
+const dx = point[0] - centerX;
+const dz = point[1] - centerZ;
+
+const localX = dx * cos - dz * sin;
+const localZ = dx * sin + dz * cos;
 
 return (
-point[0] > Math.min(...xs) + EPSILON &&
-point[0] < Math.max(...xs) - EPSILON &&
-point[1] > Math.min(...zs) + EPSILON &&
-point[1] < Math.max(...zs) - EPSILON
+Math.abs(localX) < halfWidth - EPSILON &&
+Math.abs(localZ) < halfDepth - EPSILON
 );
 }
 
-// Проверяем, помещается ли весь предмет на полу
+// Проверяем, целиком ли предмет помещается на полу
 export function canFitObjectOnFloor(
 room,
 position,
@@ -157,13 +163,6 @@ const angle = rotation[1] ?? 0;
 const halfWidth = width / 2;
 const halfDepth = depth / 2;
 
-const localCorners = [
-[-halfWidth, -halfDepth],
-[halfWidth, -halfDepth],
-[halfWidth, halfDepth],
-[-halfWidth, halfDepth],
-];
-
 const cos = Math.cos(angle);
 const sin = Math.sin(angle);
 
@@ -173,19 +172,24 @@ const centerOffsetZ = -centerX * sin + centerZ * cos;
 const worldCenterX = x + centerOffsetX;
 const worldCenterZ = z + centerOffsetZ;
 
+const localCorners = [
+[-halfWidth, -halfDepth],
+[halfWidth, -halfDepth],
+[halfWidth, halfDepth],
+[-halfWidth, halfDepth],
+];
+
 const corners = localCorners.map(([localX, localZ]) => [
 worldCenterX + localX * cos + localZ * sin,
 worldCenterZ - localX * sin + localZ * cos,
 ]);
 
-// Все углы предмета должны находиться внутри комнаты
-const allCornersInside = corners.every(corner =>
-isPointInsideRoom(room, corner)
-);
+// Все четыре угла предмета должны находиться в комнате
+if (!corners.every(corner => isPointInsideRoom(room, corner))) {
+return false;
+}
 
-if (!allCornersInside) return false;
-
-// Проверяем пересечения сторон предмета со стенами комнаты
+// Стороны предмета не должны пересекать границу комнаты
 for (let i = 0; i < corners.length; i++) {
 const next = (i + 1) % corners.length;
 
@@ -205,12 +209,23 @@ return false;
 }
 }
 
-// Проверяем, не попала ли граница комнаты внутрь предмета
+// Проверяем, не проходит ли граница комнаты через предмет
 for (const roomPoint of outline) {
-if (isPointStrictlyInsideRectangle(roomPoint, corners)) {
+if (
+isPointStrictlyInsideRectangle(
+roomPoint,
+worldCenterX,
+worldCenterZ,
+halfWidth,
+halfDepth,
+cos,
+sin
+)
+) {
 return false;
 }
 }
 
 return true;
 }
+

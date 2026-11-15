@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useEffect } from 'react';
 import { TransformControls } from '@react-three/drei';
 import ProductModel from './ProductModel';
 
@@ -11,6 +11,12 @@ onMove,
 onDimensions,
 }) {
 const groupRef = useRef();
+
+const lastValidPosition = useRef([...object.position]);
+
+useEffect(() => {
+lastValidPosition.current = [...object.position];
+}, [object.position]);
 
 const productGroup = (
 <group
@@ -36,7 +42,8 @@ return productGroup;
 return (
 <TransformControls
 mode="translate"
-onMouseUp={() => {
+showY={false}
+onObjectChange={() => {
 if (!groupRef.current) return;
 
 const newPosition = groupRef.current.position.toArray();
@@ -46,8 +53,14 @@ object.id,
 newPosition
 );
 
-if (accepted === false) {
-groupRef.current.position.fromArray(object.position);
+if (accepted) {
+lastValidPosition.current = [...newPosition];
+} else {
+groupRef.current.position.fromArray(
+lastValidPosition.current
+);
+
+groupRef.current.updateMatrixWorld();
 }
 }}
 >
