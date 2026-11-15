@@ -1,35 +1,49 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import RoomModel from './RoomModel';
-import { products } from '../data/products';
 import { Suspense } from 'react';
+import RoomModel from './RoomModel';
 import EditableProduct from './EditableProduct';
+import { products } from '../data/products';
 
 export default function Room3D({
 room,
 objects = [],
 selectedObjectId,
+interactionMode,
 onSelectObject,
+onClearSelection,
 onMoveObject,
+onStepObject,
 onDimensions,
 }) {
 const modelType = room?.model ?? 'basic-room';
 
 return (
-<Canvas camera={{ position: [9, 7, 10], fov: 45 }}>
+<Canvas
+camera={{ position: [9, 7, 10], fov: 45 }}
+onPointerMissed={() => {
+if (interactionMode !== 'moving') {
+onClearSelection?.();
+}
+}}
+>
 <color attach="background" args={['#e8e4d9']} />
 
 <ambientLight intensity={1.8} />
-<directionalLight
-position={[5, 8, 5]}
-intensity={2}
-/>
+<directionalLight position={[5, 8, 5]} intensity={2} />
 
 {modelType === 'basic-room' && <RoomModel />}
 
-{objects.map((object) => {
+{interactionMode === 'moving' && (
+<gridHelper
+args={[8, 32, '#777777', '#bbbbbb']}
+position={[0, 0.025, 0]}
+/>
+)}
+
+{objects.map(object => {
 const product = products.find(
-(item) => item.id === object.productId
+item => item.id === object.productId
 );
 
 if (!product?.model3D) return null;
@@ -40,9 +54,14 @@ return (
 object={object}
 product={product}
 isSelected={object.id === selectedObjectId}
+isMoving={
+interactionMode === 'moving' &&
+object.id === selectedObjectId
+}
 onSelect={() => onSelectObject?.(object.id)}
-onMove={(objectId, newPosition) =>
-onMoveObject?.(objectId, newPosition)
+onMove={onMoveObject}
+onStep={(dx, dz) =>
+onStepObject?.(object.id, dx, dz)
 }
 onDimensions={onDimensions}
 />
@@ -52,6 +71,7 @@ onDimensions={onDimensions}
 
 <OrbitControls
 makeDefault
+enabled={interactionMode !== 'moving'}
 enablePan={true}
 enableZoom={true}
 minDistance={5}
@@ -61,4 +81,3 @@ target={[0, 1, 0]}
 </Canvas>
 );
 }
-
