@@ -18,21 +18,28 @@ const clonedScene = useMemo(
 [scene]
 );
 
-// Измеряем реальные габариты модели
+// Измеряем размеры и положение центра модели
 const dimensions = useMemo(() => {
 const box = new Box3().setFromObject(clonedScene);
+
 const size = new Vector3();
+const center = new Vector3();
 
 box.getSize(size);
+box.getCenter(center);
 
 return {
 width: size.x,
 height: size.y,
 depth: size.z,
+
+centerX: center.x,
+centerY: center.y,
+centerZ: center.z,
 };
 }, [clonedScene]);
 
-// Передаём размеры дальше в приложение
+// Передаём измерения в приложение
 useEffect(() => {
 onDimensions?.(productId, dimensions);
 }, [productId, dimensions, onDimensions]);
@@ -49,4 +56,3 @@ onSelect?.();
 />
 );
 }
-

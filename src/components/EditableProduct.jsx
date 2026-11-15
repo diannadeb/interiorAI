@@ -37,11 +37,17 @@ return (
 <TransformControls
 mode="translate"
 onMouseUp={() => {
-if (groupRef.current) {
-onMove?.(
+if (!groupRef.current) return;
+
+const newPosition = groupRef.current.position.toArray();
+
+const accepted = onMove?.(
 object.id,
-groupRef.current.position.toArray()
+newPosition
 );
+
+if (accepted === false) {
+groupRef.current.position.fromArray(object.position);
 }
 }}
 >
@@ -49,4 +55,3 @@ groupRef.current.position.toArray()
 </TransformControls>
 );
 }
-

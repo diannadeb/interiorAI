@@ -1,3 +1,4 @@
+
 import { useState, useCallback } from 'react';
 import './App.css';
 import Room3D from './components/Room3D';
@@ -7,6 +8,7 @@ import { categories } from './data/categories';
 import {
 getPlacementRules,
 canPlaceOnSurface,
+canFitObjectOnFloor,
 } from './systems/placementSystem';
 
 function App() {
@@ -17,7 +19,6 @@ const [objectDimensions, setObjectDimensions] = useState({});
 
 const currentRoom = getRoomById('room-1');
 
-// Сохраняем размеры каждой загруженной модели
 const handleDimensions = useCallback((objectId, dimensions) => {
 setObjectDimensions(previous => {
 const current = previous[objectId];
@@ -26,7 +27,10 @@ if (
 current &&
 current.width === dimensions.width &&
 current.height === dimensions.height &&
-current.depth === dimensions.depth
+current.depth === dimensions.depth &&
+current.centerX === dimensions.centerX &&
+current.centerY === dimensions.centerY &&
+current.centerZ === dimensions.centerZ
 ) {
 return previous;
 }
@@ -55,7 +59,6 @@ product.tags.some(tag => tag.toLowerCase().includes(query))
 
 function addProduct(product) {
 const rules = getPlacementRules(product);
-
 const defaultSurface = rules.allowedSurfaces[0] ?? null;
 
 if (!defaultSurface || !canPlaceOnSurface(product, defaultSurface)) {
@@ -97,7 +100,29 @@ return updated;
 setSelectedObjectId(null);
 }
 
+// Проверяем новую позицию перед сохранением
 function moveObject(objectId, newPosition) {
+const currentObject = objects.find(
+object => object.id === objectId
+);
+
+if (!currentObject) return false;
+
+if (currentObject.supportSurface === 'floor') {
+const dimensions = objectDimensions[objectId];
+
+const isValid = canFitObjectOnFloor(
+currentRoom,
+newPosition,
+dimensions,
+currentObject.rotation
+);
+
+if (!isValid) {
+return false;
+}
+}
+
 setObjects(previousObjects =>
 previousObjects.map(object =>
 object.id === objectId
@@ -105,6 +130,8 @@ object.id === objectId
 : object
 )
 );
+
+return true;
 }
 
 return (
@@ -201,4 +228,3 @@ onChange={event => setSearch(event.target.value)}
 }
 
 export default App;
-
