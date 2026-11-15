@@ -31,17 +31,6 @@ function addProduct(product) {
 const column = objects.length % 3;
 const row = Math.floor(objects.length / 3);
 
-function removeSelectedObject() {
-if (!selectedObjectId) return;
-
-setObjects((previousObjects) =>
-previousObjects.filter(
-(object) => object.id !== selectedObjectId
-)
-);
-
-setSelectedObjectId(null);
-}
 
 
 const newObject = {
@@ -56,6 +45,19 @@ setObjects((previousObjects) => [
 newObject,
 ]);
 }
+
+function removeSelectedObject() {
+if (!selectedObjectId) return;
+
+setObjects((previousObjects) =>
+previousObjects.filter(
+(object) => object.id !== selectedObjectId
+)
+);
+
+setSelectedObjectId(null);
+}
+
 
 return (
 <div className="app">
@@ -100,12 +102,30 @@ onChange={event => setSearch(event.target.value)}
 </div>
 
 <div className="room">
-  <Room3D room={currentRoom} objects={objects} />
+  <Room3D
+    room={currentRoom} 
+    objects={objects}
+    onSelectObject={setSelectedObjectId}
+    />
 </div>
 
 <div className="room-footer">
 <span>Добавлено предметов: {objects.length}</span>
-<button onClick={() => setObjects ([])}>Очистить комнату</button>
+
+{selectedObjectId && (
+<button onClick={ removeSelectedObject }>
+Удалить выбранный предмет
+</button>
+)}
+
+<button
+onClick={() => {
+setObjects([]);
+setSelectedObjectId(null);
+}}
+>
+Очистить комнату
+</button>
 </div>
 
 <div className="ai-search">

@@ -5,7 +5,12 @@ import ProductModel from './ProductModel';
 import { products } from '../data/products';
 
 
-export default function Room3D({ room, objects = [] }) {
+export default function Room3D({
+room,
+objects = [],
+onSelectObject,
+}) {
+
 // Определяем, какую геометрию нужно показать
 const modelType = room?.model ?? 'basic-room';
 
@@ -36,6 +41,7 @@ key={object.id}
 modelPath={product.model3D}
 position={object.position}
 rotation={object.rotation}
+onSelect={() => onSelectObject?.(object.id)}
 />
 );
 })}
