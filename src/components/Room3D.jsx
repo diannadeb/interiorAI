@@ -3,7 +3,7 @@ import { OrbitControls } from '@react-three/drei';
 import RoomModel from './RoomModel';
 import ProductModel from './ProductModel';
 import { products } from '../data/products';
-
+import { Suspense } from 'react';
 
 export default function Room3D({
 room,
@@ -36,13 +36,16 @@ const product = products.find(
 if (!product?.model3D) return null;
 
 return (
-<ProductModel
-key={object.id}
-modelPath={product.model3D}
-position={object.position}
-rotation={object.rotation}
-onSelect={() => onSelectObject?.(object.id)}
+    <Suspense fallback={null}>
+        <ProductModel
+           key={object.id}
+           modelPath={product.model3D}
+           position={object.position}
+           rotation={object.rotation}
+           onSelect={() => onSelectObject?.(object.id)}
 />
+        
+      </Suspense>
 );
 })}
 
