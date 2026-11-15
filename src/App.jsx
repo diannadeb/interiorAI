@@ -4,7 +4,7 @@ import Room3D from './components/Room3D';
 import { getRoomById } from './store/roomStore';
 import { products } from './data/products';
 import { categories } from './data/categories';
-import { getPlacementRules } from './systems/placementSystem';
+import { getPlacementRules, canPlaceOnSurface } from './systems/placementSystem';
 
 
 function App() {
@@ -35,13 +35,18 @@ const row = Math.floor(objects.length / 3);
 
 
 const rules = getPlacementRules(product);
+const defaultSurface = rules.allowedSurfaces[0] ?? null;
+
+if (!defaultSurface || !canPlaceOnSurface(product, defaultSurface)) {
+return;
+}
 
 const newObject = {
 id: crypto.randomUUID(),
 productId: product.id,
 position: [(column - 1) * 1.5, 0, row * 1.5],
 rotation: [0, 0, 0],
-supportSurface: rules.allowedSurfaces[0] ?? null,
+supportSurface: defaultSurface ,
 };
 setObjects((previousObjects) => [
 ...previousObjects,
