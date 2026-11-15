@@ -1,14 +1,16 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import RoomModel from './RoomModel';
-import ProductModel from './ProductModel';
 import { products } from '../data/products';
 import { Suspense } from 'react';
+import EditableProduct from './EditableProduct';
 
 export default function Room3D({
 room,
 objects = [],
+selectedObjectId,
 onSelectObject,
+onMoveObject,
 }) {
 
 // Определяем, какую геометрию нужно показать
@@ -36,15 +38,18 @@ const product = products.find(
 if (!product?.model3D) return null;
 
 return (
-    <Suspense key={object.id} fallback={null}>
-        <ProductModel
-           modelPath={product.model3D}
-           position={object.position}
-           rotation={object.rotation}
-           onSelect={() => onSelectObject?.(object.id)}
+<Suspense key={object.id} fallback={null}>
+
+<EditableProduct
+object={object}
+product={product}
+isSelected={object.id === selectedObjectId}
+onSelect={() => onSelectObject?.(object.id)}
+onMove={(objectId, newPosition) =>
+onMoveObject?.(objectId, newPosition)
+}
 />
-        
-      </Suspense>
+</Suspense>
 );
 })}
 

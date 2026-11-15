@@ -58,6 +58,15 @@ previousObjects.filter(
 setSelectedObjectId(null);
 }
 
+function moveObject(objectId, newPosition) {
+setObjects((previousObjects) =>
+previousObjects.map((object) =>
+object.id === objectId
+? { ...object, position: newPosition }
+: object
+)
+);
+}
 
 return (
 <div className="app">
@@ -105,7 +114,9 @@ onChange={event => setSearch(event.target.value)}
   <Room3D
     room={currentRoom} 
     objects={objects}
+    selectedObjectId={selectedObjectId}
     onSelectObject={setSelectedObjectId}
+    onMoveObject={moveObject}
     />
 </div>
 
