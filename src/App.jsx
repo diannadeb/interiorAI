@@ -2,13 +2,8 @@ import { useState } from 'react';
 import './App.css';
 import Room3D from './components/Room3D';
 import { getRoomById } from './store/roomStore';
+import { products } from './data/products';
 
-const products = [
-{ id: 1, name: 'Напольная лампа', category: 'Освещение', price: '5 990 ₽', emoji: '💡' },
-{ id: 2, name: 'Мягкое кресло', category: 'Мебель', price: '12 500 ₽', emoji: '🪑' },
-{ id: 3, name: 'Журнальный столик', category: 'Мебель', price: '8 200 ₽', emoji: '🪵' },
-{ id: 4, name: 'Декоративная ваза', category: 'Декор', price: '1 490 ₽', emoji: '🏺' },
-];
 
 function App() {
 const [search, setSearch] = useState('');
@@ -17,7 +12,8 @@ const currentRoom = getRoomById('room-1');
 
 const filteredProducts = products.filter(product =>
 product.name.toLowerCase().includes(search.toLowerCase()) ||
-product.category.toLowerCase().includes(search.toLowerCase())
+product.category.toLowerCase().includes(search.toLowerCase()) ||
+product.tags.some(tag => tag.toLowerCase().includes(search.toLowerCase()))
 );
 
 function addProduct(product) {
@@ -49,7 +45,7 @@ onChange={event => setSearch(event.target.value)}
 <div className="product-icon">{product.emoji}</div>
 <div className="product-info">
 <strong>{product.name}</strong>
-<span>{product.price}</span>
+<span>{product.price.toLocaleString('ru-RU')} ₽</span>
 </div>
 <button onClick={() => addProduct(product)}>+</button>
 </div>
