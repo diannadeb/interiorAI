@@ -15,6 +15,8 @@ onClearSelection,
 onMoveObject,
 onStepObject,
 onDimensions,
+onStartMoving,
+onRemoveObject,
 }) {
 const [isDraggingObject, setIsDraggingObject] = useState(false);
 
@@ -67,6 +69,8 @@ onStepObject?.(object.id, dx, dz)
 }
 onDimensions={onDimensions}
 onDragStateChange={setIsDraggingObject}
+onStartMoving={onStartMoving}
+onRemove={onRemoveObject}
 />
 </Suspense>
 );

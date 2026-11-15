@@ -23,6 +23,18 @@ boxShadow: '0 3px 8px rgba(0,0,0,0.25)',
 touchAction: 'none',
 };
 
+const actionButtonStyle = {
+border: '1px solid rgba(255,255,255,0.13)',
+borderRadius: '10px',
+padding: '10px 13px',
+background: '#354155',
+color: '#ffffff',
+fontSize: '13px',
+fontWeight: '600',
+cursor: 'pointer',
+whiteSpace: 'nowrap',
+};
+
 const arrowSymbolStyle = {
 fontSize: '23px',
 lineHeight: '22px',
@@ -45,6 +57,8 @@ onMove,
 onStep,
 onDimensions,
 onDragStateChange,
+onStartMoving,
+onRemove,
 }) {
 const groupRef = useRef();
 const dragRef = useRef(null);
@@ -179,7 +193,52 @@ rotation={[0, 0, 0]}
 onSelect={onSelect}
 onDimensions={onDimensions}
 productId={object.id}
+isSelected={isSelected}
 />
+
+{isSelected && !isMoving && (
+<Html position={[0, 1.3, 0]} center>
+<div
+style={{
+display: 'flex',
+alignItems: 'center',
+gap: '7px',
+padding: '8px',
+borderRadius: '14px',
+background: 'rgba(24, 31, 43, 0.94)',
+border: '1px solid rgba(255,255,255,0.13)',
+boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
+backdropFilter: 'blur(8px)',
+touchAction: 'none',
+userSelect: 'none',
+}}
+onPointerDown={event => event.stopPropagation()}
+>
+<button
+style={actionButtonStyle}
+onClick={event => {
+event.stopPropagation();
+onStartMoving?.();
+}}
+>
+<span>↔ Переместить</span>
+</button>
+
+<button
+style={{
+...actionButtonStyle,
+background: '#713b43',
+}}
+onClick={event => {
+event.stopPropagation();
+onRemove?.();
+}}
+>
+Удалить
+</button>
+</div>
+</Html>
+)}
 
 {isSelected && isMoving && (
 <Html position={[0, 1.3, 0]} center>
@@ -204,7 +263,6 @@ style={{
 color: '#f1f5f9',
 fontSize: '11px',
 fontWeight: '600',
-letterSpacing: '0.3px',
 }}
 >
 ПЕРЕМЕЩЕНИЕ
@@ -222,7 +280,7 @@ gap: '5px',
 
 <button
 style={arrowButtonStyle}
-title="Движение по оси Z в отрицательную сторону"
+title="Z−"
 onPointerDown={event => event.stopPropagation()}
 onClick={event => handleArrowClick(event, 0, -1)}
 >
@@ -234,7 +292,7 @@ onClick={event => handleArrowClick(event, 0, -1)}
 
 <button
 style={arrowButtonStyle}
-title="Движение по оси X в отрицательную сторону"
+title="X−"
 onPointerDown={event => event.stopPropagation()}
 onClick={event => handleArrowClick(event, -1, 0)}
 >
@@ -259,7 +317,7 @@ fontWeight: '600',
 
 <button
 style={arrowButtonStyle}
-title="Движение по оси X в положительную сторону"
+title="X+"
 onPointerDown={event => event.stopPropagation()}
 onClick={event => handleArrowClick(event, 1, 0)}
 >
@@ -271,7 +329,7 @@ onClick={event => handleArrowClick(event, 1, 0)}
 
 <button
 style={arrowButtonStyle}
-title="Движение по оси Z в положительную сторону"
+title="Z+"
 onPointerDown={event => event.stopPropagation()}
 onClick={event => handleArrowClick(event, 0, 1)}
 >

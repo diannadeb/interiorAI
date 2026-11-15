@@ -265,23 +265,13 @@ onClearSelection={clearSelection}
 onMoveObject={moveObject}
 onStepObject={stepObject}
 onDimensions={handleDimensions}
+onStartMoving={startMoving}
+onRemoveObject={removeSelectedObject}
 />
 </div>
 
 <div className="room-footer">
 <span>Добавлено предметов: {objects.length}</span>
-
-{interactionMode === 'selected' && selectedObjectId && (
-<>
-<button onClick={startMoving}>
-Переместить
-</button>
-
-<button onClick={removeSelectedObject}>
-Удалить
-</button>
-</>
-)}
 
 {interactionMode === 'moving' && (
 <>
