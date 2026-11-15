@@ -9,6 +9,7 @@ import { categories } from './data/categories';
 function App() {
 const [search, setSearch] = useState('');
 const [objects, setObjects] = useState([]);
+const [selectedObjectId, setSelectedObjectId] = useState(null);
 const currentRoom = getRoomById('room-1');
 
 const filteredProducts = products.filter(product => {
@@ -29,6 +30,19 @@ product.tags.some(tag => tag.toLowerCase().includes(query))
 function addProduct(product) {
 const column = objects.length % 3;
 const row = Math.floor(objects.length / 3);
+
+function removeSelectedObject() {
+if (!selectedObjectId) return;
+
+setObjects((previousObjects) =>
+previousObjects.filter(
+(object) => object.id !== selectedObjectId
+)
+);
+
+setSelectedObjectId(null);
+}
+
 
 const newObject = {
 id: crypto.randomUUID(),
