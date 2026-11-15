@@ -4,6 +4,7 @@ import RoomModel from './RoomModel';
 import { products } from '../data/products';
 import { Suspense } from 'react';
 import EditableProduct from './EditableProduct';
+import { useRef } from 'react';
 
 export default function Room3D({
 room,
@@ -15,6 +16,7 @@ onMoveObject,
 
 // Определяем, какую геометрию нужно показать
 const modelType = room?.model ?? 'basic-room';
+const orbitControlsRef = useRef (null);
 
 return (
 <Canvas camera={{ position: [9, 7, 10], fov: 45 }}>
@@ -48,6 +50,11 @@ onSelect={() => onSelectObject?.(object.id)}
 onMove={(objectId, newPosition) =>
 onMoveObject?.(objectId, newPosition)
 }
+onDraggingChanged={(isDragging) => {
+if (orbitControlsRef.current) {
+orbitControlsRef.current.enabled = !isDragging;
+}
+}}
 />
 </Suspense>
 );
@@ -57,6 +64,7 @@ onMoveObject?.(objectId, newPosition)
 
 {/* Управление камерой */}
 <OrbitControls
+ref = {orbitControlsRef}
 enablePan={true}
 enableZoom={true}
 minDistance={5}

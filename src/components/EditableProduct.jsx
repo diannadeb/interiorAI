@@ -8,6 +8,7 @@ product,
 isSelected,
 onSelect,
 onMove,
+onDraggingChanged,
 }) {
 const groupRef = useRef();
 
@@ -33,6 +34,7 @@ return productGroup;
 return (
 <TransformControls
 mode="translate"
+onDraggingChanged = {onDraggingChanged}
 onMouseUp={() => {
 if (groupRef.current) {
 onMove?.(
