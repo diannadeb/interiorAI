@@ -3,6 +3,7 @@ import './App.css';
 import Room3D from './components/Room3D';
 import { getRoomById } from './store/roomStore';
 import { products } from './data/products';
+import { categories } from './data/categories';
 
 
 function App() {
@@ -10,11 +11,20 @@ const [search, setSearch] = useState('');
 const [selected, setSelected] = useState([]);
 const currentRoom = getRoomById('room-1');
 
-const filteredProducts = products.filter(product =>
-product.name.toLowerCase().includes(search.toLowerCase()) ||
-product.category.toLowerCase().includes(search.toLowerCase()) ||
-product.tags.some(tag => tag.toLowerCase().includes(search.toLowerCase()))
+const filteredProducts = products.filter(product => {
+const categoryName = categories.find(
+category => category.id === product.category
+)?.name ?? '';
+
+const query = search.toLowerCase();
+
+return (
+product.name.toLowerCase().includes(query) ||
+product.category.toLowerCase().includes(query) ||
+categoryName.toLowerCase().includes(query) ||
+product.tags.some(tag => tag.toLowerCase().includes(query))
 );
+});
 
 function addProduct(product) {
 setSelected([...selected, product]);
