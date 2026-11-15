@@ -5,6 +5,7 @@ export default function ProductModel({
 modelPath,
 position = [0, 0, 0],
 rotation = [0, 0, 0],
+onSelect, 
 }) {
 const { scene } = useGLTF(modelPath);
 
@@ -19,6 +20,10 @@ return (
 object={clonedScene}
 position={position}
 rotation={rotation}
+onClick={(event) => {
+event.stopPropagation();
+onSelect?.();
+}}
 />
 );
 }
