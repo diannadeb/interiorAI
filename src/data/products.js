@@ -16,8 +16,11 @@ style: 'Современный',
 },
 tags: ['диван', 'мягкий', 'sofa'],
 placement: {
-surface: 'floor',
+allowedSurfaces: ['floor'],
+allowVerticalMovement: false,
+canRotate: true,
 },
+
 },
 
 {
@@ -36,8 +39,11 @@ style: 'Современный',
 },
 tags: ['лампа', 'напольная', 'освещение'],
 placement: {
-surface: 'floor',
+allowedSurfaces: ['floor'],
+allowVerticalMovement: false,
+canRotate: true,
 },
+
 },
 
 {
@@ -56,8 +62,11 @@ style: 'Современный',
 },
 tags: ['кресло', 'мягкое', 'бежевое'],
 placement: {
-surface: 'floor',
+allowedSurfaces: ['floor'],
+allowVerticalMovement: false,
+canRotate: true,
 },
+
 },
 
 {
@@ -76,8 +85,11 @@ style: 'Современный',
 },
 tags: ['столик', 'журнальный', 'деревянный'],
 placement: {
-surface: 'floor',
+allowedSurfaces: ['floor'],
+allowVerticalMovement: false,
+canRotate: true,
 },
+
 },
 
 {
@@ -96,8 +108,11 @@ style: 'Минимализм',
 },
 tags: ['ваза', 'декор', 'керамика'],
 placement: {
-surface: 'table',
+allowedSurfaces: ['floor', 'furniture'],
+allowVerticalMovement: false,
+canRotate: true,
 },
+
 },
 ];
 
