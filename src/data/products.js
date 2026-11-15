@@ -1,0 +1,82 @@
+export const products = [
+{
+id: 'lamp-001',
+name: 'Напольная лампа',
+category: 'lighting',
+subcategory: 'floor-lamps',
+description: 'Современная напольная лампа',
+images: [],
+model3D: null,
+price: 5990,
+attributes: {
+material: 'Металл',
+color: 'Чёрный',
+style: 'Современный',
+},
+tags: ['лампа', 'напольная', 'освещение'],
+placement: {
+surface: 'floor',
+},
+},
+
+{
+id: 'chair-001',
+name: 'Мягкое кресло',
+category: 'furniture',
+subcategory: 'armchairs',
+description: 'Удобное мягкое кресло',
+images: [],
+model3D: null,
+price: 12500,
+attributes: {
+material: 'Ткань',
+color: 'Бежевый',
+style: 'Современный',
+},
+tags: ['кресло', 'мягкое', 'бежевое'],
+placement: {
+surface: 'floor',
+},
+},
+
+{
+id: 'table-001',
+name: 'Журнальный столик',
+category: 'furniture',
+subcategory: 'coffee-tables',
+description: 'Компактный журнальный столик',
+images: [],
+model3D: null,
+price: 8200,
+attributes: {
+material: 'Дерево',
+color: 'Коричневый',
+style: 'Современный',
+},
+tags: ['столик', 'журнальный', 'деревянный'],
+placement: {
+surface: 'floor',
+},
+},
+
+{
+id: 'vase-001',
+name: 'Декоративная ваза',
+category: 'decor',
+subcategory: 'vases',
+description: 'Декоративная ваза для интерьера',
+images: [],
+model3D: null,
+price: 1490,
+attributes: {
+material: 'Керамика',
+color: 'Белый',
+style: 'Минимализм',
+},
+tags: ['ваза', 'декор', 'керамика'],
+placement: {
+surface: 'table',
+},
+},
+];
+
