@@ -1,17 +1,42 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import './App.css';
 import Room3D from './components/Room3D';
 import { getRoomById } from './store/roomStore';
 import { products } from './data/products';
 import { categories } from './data/categories';
-import { getPlacementRules, canPlaceOnSurface } from './systems/placementSystem';
-
+import {
+getPlacementRules,
+canPlaceOnSurface,
+} from './systems/placementSystem';
 
 function App() {
 const [search, setSearch] = useState('');
 const [objects, setObjects] = useState([]);
 const [selectedObjectId, setSelectedObjectId] = useState(null);
+const [objectDimensions, setObjectDimensions] = useState({});
+
 const currentRoom = getRoomById('room-1');
+
+// Сохраняем размеры каждой загруженной модели
+const handleDimensions = useCallback((objectId, dimensions) => {
+setObjectDimensions(previous => {
+const current = previous[objectId];
+
+if (
+current &&
+current.width === dimensions.width &&
+current.height === dimensions.height &&
+current.depth === dimensions.depth
+) {
+return previous;
+}
+
+return {
+...previous,
+[objectId]: dimensions,
+};
+});
+}, []);
 
 const filteredProducts = products.filter(product => {
 const categoryName = categories.find(
@@ -29,26 +54,26 @@ product.tags.some(tag => tag.toLowerCase().includes(query))
 });
 
 function addProduct(product) {
-const column = objects.length % 3;
-const row = Math.floor(objects.length / 3);
-
-
-
 const rules = getPlacementRules(product);
+
 const defaultSurface = rules.allowedSurfaces[0] ?? null;
 
 if (!defaultSurface || !canPlaceOnSurface(product, defaultSurface)) {
 return;
 }
 
+const column = objects.length % 3;
+const row = Math.floor(objects.length / 3);
+
 const newObject = {
 id: crypto.randomUUID(),
 productId: product.id,
 position: [(column - 1) * 1.5, 0, row * 1.5],
 rotation: [0, 0, 0],
-supportSurface: defaultSurface ,
+supportSurface: defaultSurface,
 };
-setObjects((previousObjects) => [
+
+setObjects(previousObjects => [
 ...previousObjects,
 newObject,
 ]);
@@ -57,18 +82,24 @@ newObject,
 function removeSelectedObject() {
 if (!selectedObjectId) return;
 
-setObjects((previousObjects) =>
+setObjects(previousObjects =>
 previousObjects.filter(
-(object) => object.id !== selectedObjectId
+object => object.id !== selectedObjectId
 )
 );
+
+setObjectDimensions(previous => {
+const updated = { ...previous };
+delete updated[selectedObjectId];
+return updated;
+});
 
 setSelectedObjectId(null);
 }
 
 function moveObject(objectId, newPosition) {
-setObjects((previousObjects) =>
-previousObjects.map((object) =>
+setObjects(previousObjects =>
+previousObjects.map(object =>
 object.id === objectId
 ? { ...object, position: newPosition }
 : object
@@ -99,10 +130,12 @@ onChange={event => setSearch(event.target.value)}
 {filteredProducts.map(product => (
 <div className="product" key={product.id}>
 <div className="product-icon">{product.emoji}</div>
+
 <div className="product-info">
 <strong>{product.name}</strong>
 <span>{product.price.toLocaleString('ru-RU')} ₽</span>
 </div>
+
 <button onClick={() => addProduct(product)}>+</button>
 </div>
 ))}
@@ -115,24 +148,26 @@ onChange={event => setSearch(event.target.value)}
 <h1>Моя комната</h1>
 <p className="muted">Создайте интерьер своей мечты</p>
 </div>
+
 <button className="view-button">Вид сверху</button>
 </div>
 
 <div className="room">
-  <Room3D
-    room={currentRoom} 
-    objects={objects}
-    selectedObjectId={selectedObjectId}
-    onSelectObject={setSelectedObjectId}
-    onMoveObject={moveObject}
-    />
+<Room3D
+room={currentRoom}
+objects={objects}
+selectedObjectId={selectedObjectId}
+onSelectObject={setSelectedObjectId}
+onMoveObject={moveObject}
+onDimensions={handleDimensions}
+/>
 </div>
 
 <div className="room-footer">
 <span>Добавлено предметов: {objects.length}</span>
 
 {selectedObjectId && (
-<button onClick={ removeSelectedObject }>
+<button onClick={removeSelectedObject}>
 Удалить выбранный предмет
 </button>
 )}
@@ -140,6 +175,7 @@ onChange={event => setSearch(event.target.value)}
 <button
 onClick={() => {
 setObjects([]);
+setObjectDimensions({});
 setSelectedObjectId(null);
 }}
 >
@@ -152,6 +188,7 @@ setSelectedObjectId(null);
 <strong>Что хотите добавить?</strong>
 <p className="muted">Опишите предмет, который ищете</p>
 </div>
+
 <input
 placeholder="Например: уютная напольная лампа..."
 onChange={event => setSearch(event.target.value)}
@@ -164,3 +201,4 @@ onChange={event => setSearch(event.target.value)}
 }
 
 export default App;
+

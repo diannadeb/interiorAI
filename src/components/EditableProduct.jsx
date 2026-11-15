@@ -8,6 +8,7 @@ product,
 isSelected,
 onSelect,
 onMove,
+onDimensions,
 }) {
 const groupRef = useRef();
 
@@ -22,6 +23,8 @@ modelPath={product.model3D}
 position={[0, 0, 0]}
 rotation={[0, 0, 0]}
 onSelect={onSelect}
+onDimensions={onDimensions}
+productId={object.id}
 />
 </group>
 );
@@ -46,3 +49,4 @@ groupRef.current.position.toArray()
 </TransformControls>
 );
 }
+

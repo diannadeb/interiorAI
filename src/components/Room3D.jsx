@@ -11,6 +11,7 @@ objects = [],
 selectedObjectId,
 onSelectObject,
 onMoveObject,
+onDimensions,
 }) {
 const modelType = room?.model ?? 'basic-room';
 
@@ -43,6 +44,7 @@ onSelect={() => onSelectObject?.(object.id)}
 onMove={(objectId, newPosition) =>
 onMoveObject?.(objectId, newPosition)
 }
+onDimensions={onDimensions}
 />
 </Suspense>
 );
@@ -59,3 +61,4 @@ target={[0, 1, 0]}
 </Canvas>
 );
 }
+
