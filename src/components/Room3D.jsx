@@ -1,26 +1,18 @@
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, TransformControls } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
 import RoomModel from './RoomModel';
 import ProductModel from './ProductModel';
 import { products } from '../data/products';
 import { Suspense } from 'react';
-import { useRef } from 'react';
 
 export default function Room3D({
 room,
 objects = [],
-selectedObjectId,
 onSelectObject,
-onMoveObject,
 }) {
 
 // Определяем, какую геометрию нужно показать
 const modelType = room?.model ?? 'basic-room';
-const objectRefs = useRef ({});
-const orbitControlsRef = useRef ();
-const selectedObject = objects.find(
-(object) => object.id === selectedObjectId
-);
 
 return (
 <Canvas camera={{ position: [9, 7, 10], fov: 45 }}>
@@ -51,14 +43,13 @@ return (
            position={object.position}
            rotation={object.rotation}
            onSelect={() => onSelectObject?.(object.id)}
-           objectRef={(node) => {
-objectRefs.current[object.id] = node;
-}}
 />
         
       </Suspense>
 );
 })}
+
+{/* Диван */}
 
 {/* Управление камерой */}
 <OrbitControls
@@ -68,7 +59,6 @@ minDistance={5}
 maxDistance={18}
 target={[0, 1, 0]}
 />
-
 </Canvas>
 );
 }
