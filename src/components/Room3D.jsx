@@ -2,7 +2,10 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import RoomModel from './RoomModel';
 
-export default function Room3D() {
+export default function Room3D({ room }) {
+// Определяем, какую геометрию нужно показать
+const modelType = room?.model ?? 'basic-room';
+
 return (
 <Canvas camera={{ position: [9, 7, 10], fov: 45 }}>
 <color attach="background" args={['#e8e4d9']} />
@@ -14,8 +17,8 @@ position={[5, 8, 5]}
 intensity={2}
 />
 
-{/* Комната */}
-<RoomModel />
+{/* Геометрия комнаты */}
+{modelType === 'basic-room' && <RoomModel />}
 
 {/* Управление камерой */}
 <OrbitControls

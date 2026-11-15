@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './App.css';
 import Room3D from './components/Room3D';
+import { getRoomById } from './store/roomStore';
 
 const products = [
 { id: 1, name: 'Напольная лампа', category: 'Освещение', price: '5 990 ₽', emoji: '💡' },
@@ -12,6 +13,7 @@ const products = [
 function App() {
 const [search, setSearch] = useState('');
 const [selected, setSelected] = useState([]);
+const currentRoom = getRoomById('room-1');
 
 const filteredProducts = products.filter(product =>
 product.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -65,7 +67,7 @@ onChange={event => setSearch(event.target.value)}
 </div>
 
 <div className="room">
-  <Room3D />
+  <Room3D room={currentRoom} />
 </div>
 
 <div className="room-footer">
