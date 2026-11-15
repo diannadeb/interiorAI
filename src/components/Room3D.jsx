@@ -36,9 +36,8 @@ const product = products.find(
 if (!product?.model3D) return null;
 
 return (
-    <Suspense fallback={null}>
+    <Suspense key={object.id} fallback={null}>
         <ProductModel
-           key={object.id}
            modelPath={product.model3D}
            position={object.position}
            rotation={object.rotation}
