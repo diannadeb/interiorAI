@@ -8,7 +8,7 @@ import { categories } from './data/categories';
 
 function App() {
 const [search, setSearch] = useState('');
-const [selected, setSelected] = useState([]);
+const [objects, setObjects] = useState([]);
 const currentRoom = getRoomById('room-1');
 
 const filteredProducts = products.filter(product => {
@@ -27,7 +27,20 @@ product.tags.some(tag => tag.toLowerCase().includes(query))
 });
 
 function addProduct(product) {
-setSelected([...selected, product]);
+const column = objects.length % 3;
+const row = Math.floor(objects.length / 3);
+
+const newObject = {
+id: crypto.randomUUID(),
+productId: product.id,
+position: [(column - 1) * 1.5, 0, row * 1.5],
+rotation: [0, 0, 0],
+};
+
+setObjects((previousObjects) => [
+...previousObjects,
+newObject,
+]);
 }
 
 return (
@@ -73,12 +86,12 @@ onChange={event => setSearch(event.target.value)}
 </div>
 
 <div className="room">
-  <Room3D room={currentRoom} />
+  <Room3D room={currentRoom} objects={objects} />
 </div>
 
 <div className="room-footer">
-<span>Добавлено предметов: {selected.length}</span>
-<button onClick={() => setSelected([])}>Очистить комнату</button>
+<span>Добавлено предметов: {objects.length}</span>
+<button onClick={() => setObjects ([])}>Очистить комнату</button>
 </div>
 
 <div className="ai-search">
