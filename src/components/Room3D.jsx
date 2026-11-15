@@ -1,18 +1,24 @@
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls, TransformControls } from '@react-three/drei';
 import RoomModel from './RoomModel';
 import ProductModel from './ProductModel';
 import { products } from '../data/products';
 import { Suspense } from 'react';
+import { useRef } from 'react';
 
 export default function Room3D({
 room,
 objects = [],
+selectedObjectId,
 onSelectObject,
 }) {
 
 // Определяем, какую геометрию нужно показать
 const modelType = room?.model ?? 'basic-room';
+const objectRefs = useRef ({});
+const selectedObject = objects.find(
+(object) => object.id === selectedObjectId
+);
 
 return (
 <Canvas camera={{ position: [9, 7, 10], fov: 45 }}>

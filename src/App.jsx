@@ -105,6 +105,7 @@ onChange={event => setSearch(event.target.value)}
   <Room3D
     room={currentRoom} 
     objects={objects}
+    selectedObjectId={selectedObjectId}
     onSelectObject={setSelectedObjectId}
     />
 </div>
