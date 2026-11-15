@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './App.css';
-import Room3D from './Room3D';
+import Room3D from './components/Room3D';
 
 const products = [
 { id: 1, name: 'Напольная лампа', category: 'Освещение', price: '5 990 ₽', emoji: '💡' },
