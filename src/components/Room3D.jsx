@@ -1,10 +1,13 @@
 import { Canvas } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import { Suspense, useRef, useCallback } from 'react';
+
 import RoomModel from './RoomModel';
 import EditableProduct from './EditableProduct';
+
 import { products } from '../data/products';
 import { getPlacementRules } from '../systems/placementSystem';
+
 
 function LoadingProduct({ name }) {
 return (
@@ -48,6 +51,7 @@ animation: 'interiorSpinner 0.8s linear infinite',
 );
 }
 
+
 export default function Room3D({
 room,
 objects = [],
@@ -75,6 +79,7 @@ const modelType = room?.model ?? 'basic-room';
 return (
 <Canvas
 shadows
+dpr={[1, 1.5]}
 camera={{
 position: [9, 7, 10],
 fov: 45,
@@ -87,25 +92,42 @@ onClearSelection?.();
 }
 }}
 >
-<color attach="background" args={['#e8e4d9']} />
+<color attach="background" args={['#e8e7e3']} />
 
-<ambientLight intensity={1.15} />
-
-<directionalLight
-position={[5, 9, 5]}
-intensity={2.1}
-castShadow
-shadow-mapSize-width={2048}
-shadow-mapSize-height={2048}
-/>
+{/* Общее освещение */}
+<ambientLight intensity={0.7} />
 
 <hemisphereLight
 skyColor="#ffffff"
 groundColor="#b9ad9b"
-intensity={0.45}
+intensity={0.65}
 />
 
-{modelType === 'basic-room' && <RoomModel room={room} />}
+{/* Основной свет */}
+<directionalLight
+position={[0, 8, -3]}
+intensity={2}
+castShadow
+shadow-mapSize-width={2048}
+shadow-mapSize-height={2048}
+shadow-camera-left={-9}
+shadow-camera-right={9}
+shadow-camera-top={9}
+shadow-camera-bottom={-9}
+shadow-bias={-0.0001}
+/>
+
+{/* Дополнительный мягкий свет */}
+<directionalLight
+position={[5, 5, 5]}
+intensity={0.55}
+/>
+
+{modelType === 'basic-room' && (
+<Suspense fallback={null}>
+<RoomModel room={room} />
+</Suspense>
+)}
 
 {interactionMode === 'moving' && (
 <gridHelper

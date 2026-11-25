@@ -1,0 +1,39 @@
+export const ROOM_MATERIALS = {
+floor: {
+// Позже замени null на '/textures/название-файла.jpg'
+texture: null,
+repeat: [4, 4],
+color: '#b9a58c',
+roughness: 0.85,
+metalness: 0,
+},
+
+walls: {
+texture: null,
+repeat: [2, 2],
+color: '#eeeae2',
+roughness: 0.95,
+metalness: 0,
+},
+
+windowFrame: {
+color: '#ffffff',
+roughness: 0.65,
+},
+
+windowGlass: {
+color: '#a9c9d2',
+opacity: 0.35,
+},
+
+door: {
+color: '#e5dfd5',
+roughness: 0.8,
+},
+
+doorFrame: {
+color: '#ffffff',
+roughness: 0.7,
+},
+};
+

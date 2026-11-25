@@ -53,6 +53,16 @@ color: '#a9c9d2',
 },
 ],
 
+doors: [
+{
+id: 'main-door',
+wallId: 'right-wall',
+width: 0.95,
+height: 2.1,
+centerOffset: 3.5,
+},
+],
+
 ceilingHeight: 4,
 },
 
