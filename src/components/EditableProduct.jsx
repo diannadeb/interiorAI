@@ -68,6 +68,10 @@ const { camera, raycaster, gl } = useThree();
 
 useEffect(() => {
 lastValidPosition.current = [...object.position];
+
+if (groupRef.current) {
+groupRef.current.position.set(...object.position);
+}
 }, [object.position]);
 
 useEffect(() => {
@@ -101,7 +105,6 @@ if (!isMoving || !groupRef.current) return;
 event.stopPropagation();
 
 const floorPoint = getFloorPoint(event);
-
 if (!floorPoint) return;
 
 dragRef.current = {
@@ -112,7 +115,6 @@ target: event.target,
 };
 
 event.target.setPointerCapture?.(event.pointerId);
-
 gl.domElement.style.touchAction = 'none';
 onDragStateChange?.(true);
 }
@@ -130,7 +132,6 @@ return;
 event.stopPropagation();
 
 const floorPoint = getFloorPoint(event);
-
 if (!floorPoint) return;
 
 const newPosition = [
@@ -159,7 +160,6 @@ dragRef.current.pointerId
 );
 
 dragRef.current = null;
-
 gl.domElement.style.touchAction = '';
 onDragStateChange?.(false);
 }
@@ -178,7 +178,7 @@ onPointerDown={handlePointerDown}
 onPointerMove={handlePointerMove}
 onPointerUp={handlePointerUp}
 onPointerCancel={handlePointerUp}
-onClick={(event) => {
+onClick={event => {
 event.stopPropagation();
 
 if (!isMoving) {
@@ -221,7 +221,7 @@ event.stopPropagation();
 onStartMoving?.();
 }}
 >
-<span>↔ Переместить</span>
+↔ Переместить
 </button>
 
 <button

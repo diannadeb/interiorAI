@@ -1,24 +1,40 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import './App.css';
 import Room3D from './components/Room3D';
-import { getRoomById } from './store/roomStore';
+import { getRooms } from './store/roomStore';
 import { products } from './data/products';
 import { categories } from './data/categories';
 import {
 getPlacementRules,
 canPlaceOnSurface,
 canFitObjectOnFloor,
+objectsCollide,
 } from './systems/placementSystem';
 
 function App() {
 const [search, setSearch] = useState('');
-const [objects, setObjects] = useState([]);
+const [rooms, setRooms] = useState(() =>
+getRooms().map(room => ({
+...room,
+furniture: [...(room.furniture ?? [])],
+}))
+);
+
+const [currentRoomId, setCurrentRoomId] = useState(
+() => getRooms()[0]?.id
+);
+
 const [selectedObjectId, setSelectedObjectId] = useState(null);
 const [objectDimensions, setObjectDimensions] = useState({});
 const [interactionMode, setInteractionMode] = useState('view');
 const [moveStartPosition, setMoveStartPosition] = useState(null);
 
-const currentRoom = getRoomById('room-1');
+const currentRoom = useMemo(
+() => rooms.find(room => room.id === currentRoomId),
+[rooms, currentRoomId]
+);
+
+const objects = currentRoom?.furniture ?? [];
 
 const handleDimensions = useCallback((objectId, dimensions) => {
 setObjectDimensions(previous => {
@@ -58,6 +74,16 @@ product.tags.some(tag => tag.toLowerCase().includes(query))
 );
 });
 
+function updateCurrentRoom(update) {
+setRooms(previous =>
+previous.map(room =>
+room.id === currentRoomId
+? { ...room, furniture: update(room.furniture ?? []) }
+: room
+)
+);
+}
+
 function handleSelectObject(objectId) {
 if (interactionMode === 'moving') return;
 
@@ -76,7 +102,10 @@ function addProduct(product) {
 const rules = getPlacementRules(product);
 const defaultSurface = rules.allowedSurfaces[0] ?? null;
 
-if (!defaultSurface || !canPlaceOnSurface(product, defaultSurface)) {
+if (
+!defaultSurface ||
+!canPlaceOnSurface(product, defaultSurface)
+) {
 return;
 }
 
@@ -91,7 +120,7 @@ rotation: [0, 0, 0],
 supportSurface: defaultSurface,
 };
 
-setObjects(previous => [...previous, newObject]);
+updateCurrentRoom(previous => [...previous, newObject]);
 }
 
 function startMoving() {
@@ -113,7 +142,7 @@ setInteractionMode('selected');
 function cancelMoving() {
 if (!selectedObjectId || !moveStartPosition) return;
 
-setObjects(previous =>
+updateCurrentRoom(previous =>
 previous.map(object =>
 object.id === selectedObjectId
 ? { ...object, position: [...moveStartPosition] }
@@ -130,7 +159,7 @@ const currentObject = objects.find(
 object => object.id === objectId
 );
 
-if (!currentObject) return false;
+if (!currentObject || !currentRoom) return false;
 
 const product = products.find(
 item => item.id === currentObject.productId
@@ -140,6 +169,10 @@ if (!product) return false;
 
 const rules = getPlacementRules(product);
 const dimensions = objectDimensions[objectId];
+
+// Пока размеры модели не загружены, не разрешаем перемещение:
+// иначе предмет мог бы проскочить сквозь другой до измерения.
+if (!dimensions) return false;
 
 const safePosition = [...newPosition];
 
@@ -160,7 +193,36 @@ return false;
 }
 }
 
-setObjects(previous =>
+for (const otherObject of objects) {
+if (otherObject.id === objectId) continue;
+
+if (
+otherObject.supportSurface !== currentObject.supportSurface
+) {
+continue;
+}
+
+const otherDimensions = objectDimensions[otherObject.id];
+
+// Не проверяем столкновение с предметом, размеры которого
+// ещё не загрузились.
+if (!otherDimensions) continue;
+
+if (
+objectsCollide(
+safePosition,
+dimensions,
+currentObject.rotation,
+otherObject.position,
+otherDimensions,
+otherObject.rotation
+)
+) {
+return false;
+}
+}
+
+updateCurrentRoom(previous =>
 previous.map(object =>
 object.id === objectId
 ? { ...object, position: safePosition }
@@ -192,7 +254,7 @@ moveObject(objectId, newPosition);
 function removeSelectedObject() {
 if (!selectedObjectId) return;
 
-setObjects(previous =>
+updateCurrentRoom(previous =>
 previous.filter(object => object.id !== selectedObjectId)
 );
 
@@ -207,11 +269,47 @@ setMoveStartPosition(null);
 setInteractionMode('view');
 }
 
+function switchRoom(roomId) {
+if (interactionMode === 'moving') {
+cancelMoving();
+}
+
+setCurrentRoomId(roomId);
+setSelectedObjectId(null);
+setMoveStartPosition(null);
+setInteractionMode('view');
+}
+
+function clearRoom() {
+if (interactionMode === 'moving') return;
+
+updateCurrentRoom(() => []);
+
+setObjectDimensions(previous => {
+const updated = { ...previous };
+
+objects.forEach(object => {
+delete updated[object.id];
+});
+
+return updated;
+});
+
+setSelectedObjectId(null);
+setMoveStartPosition(null);
+setInteractionMode('view');
+}
+
 return (
 <div className="app">
 <header className="topbar">
-<div className="logo">interior<span>AI</span></div>
-<div className="topbar-right">Мой проект <span>●</span></div>
+<div className="logo">
+interior<span>AI</span>
+</div>
+
+<div className="topbar-right">
+Мой проект <span>●</span>
+</div>
 </header>
 
 <main className="workspace">
@@ -238,7 +336,9 @@ onChange={event => setSearch(event.target.value)}
 </span>
 </div>
 
-<button onClick={() => addProduct(product)}>+</button>
+<button onClick={() => addProduct(product)}>
++
+</button>
 </div>
 ))}
 </div>
@@ -247,14 +347,74 @@ onChange={event => setSearch(event.target.value)}
 <section className="room-section">
 <div className="room-heading">
 <div>
-<h1>Моя комната</h1>
-<p className="muted">Создайте интерьер своей мечты</p>
+<h1>{currentRoom?.name ?? 'Моя комната'}</h1>
+<p className="muted">
+Создайте интерьер своей мечты
+</p>
 </div>
 
-<button className="view-button">Вид сверху</button>
+<select
+value={currentRoomId}
+onChange={event => switchRoom(event.target.value)}
+aria-label="Выбрать комнату"
+>
+{rooms.map(room => (
+<option key={room.id} value={room.id}>
+{room.name}
+</option>
+))}
+</select>
 </div>
 
-<div className="room">
+<div
+className="room"
+style={{ position: 'relative' }}
+>
+{interactionMode === 'moving' && (
+<div
+style={{
+position: 'absolute',
+zIndex: 10,
+top: '12px',
+left: '50%',
+transform: 'translateX(-50%)',
+display: 'flex',
+gap: '8px',
+}}
+>
+<button
+onClick={confirmMoving}
+style={{
+border: 0,
+borderRadius: '9px',
+padding: '10px 14px',
+background: '#287b58',
+color: '#ffffff',
+cursor: 'pointer',
+fontWeight: 600,
+}}
+>
+✓ Подтвердить
+</button>
+
+<button
+onClick={cancelMoving}
+style={{
+border: 0,
+borderRadius: '9px',
+padding: '10px 14px',
+background: '#713b43',
+color: '#ffffff',
+cursor: 'pointer',
+fontWeight: 600,
+}}
+>
+✕ Отменить
+</button>
+</div>
+)}
+
+{currentRoom && (
 <Room3D
 room={currentRoom}
 objects={objects}
@@ -268,34 +428,13 @@ onDimensions={handleDimensions}
 onStartMoving={startMoving}
 onRemoveObject={removeSelectedObject}
 />
+)}
 </div>
 
 <div className="room-footer">
 <span>Добавлено предметов: {objects.length}</span>
 
-{interactionMode === 'moving' && (
-<>
-<button onClick={confirmMoving}>
-✓ Подтвердить
-</button>
-
-<button onClick={cancelMoving}>
-✕ Отменить
-</button>
-</>
-)}
-
-<button
-onClick={() => {
-if (interactionMode === 'moving') return;
-
-setObjects([]);
-setObjectDimensions({});
-setSelectedObjectId(null);
-setMoveStartPosition(null);
-setInteractionMode('view');
-}}
->
+<button onClick={clearRoom}>
 Очистить комнату
 </button>
 </div>
@@ -303,7 +442,9 @@ setInteractionMode('view');
 <div className="ai-search">
 <div>
 <strong>Что хотите добавить?</strong>
-<p className="muted">Опишите предмет, который ищете</p>
+<p className="muted">
+Опишите предмет, который ищете
+</p>
 </div>
 
 <input
