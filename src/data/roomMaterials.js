@@ -9,8 +9,8 @@ metalness: 0,
 },
 
 walls: {
-texture: null,
-repeat: [2, 2],
+texture: '/textures/reedBlock.jpg',
+repeat: [1,1],
 color: '#eeeae2',
 roughness: 0.95,
 metalness: 0,

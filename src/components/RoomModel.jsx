@@ -12,8 +12,15 @@ SRGBColorSpace,
 import { ROOM_MATERIALS } from '../data/roomMaterials';
 
 
-function TexturedMaterial({ config }) {
-const loadedTexture = useLoader(TextureLoader, config.texture);
+function TexturedMaterial({
+config,
+repeat = config.repeat,
+offset = [0, 0],
+}) {
+const loadedTexture = useLoader(
+TextureLoader,
+config.texture
+);
 
 const texture = useMemo(() => {
 const result = loadedTexture.clone();
@@ -21,16 +28,20 @@ const result = loadedTexture.clone();
 result.wrapS = RepeatWrapping;
 result.wrapT = RepeatWrapping;
 
-result.repeat.set(
-config.repeat[0],
-config.repeat[1]
-);
+result.repeat.set(repeat[0], repeat[1]);
+result.offset.set(offset[0], offset[1]);
 
 result.colorSpace = SRGBColorSpace;
 result.needsUpdate = true;
 
 return result;
-}, [loadedTexture, config]);
+}, [
+loadedTexture,
+repeat[0],
+repeat[1],
+offset[0],
+offset[1],
+]);
 
 return (
 <meshStandardMaterial
@@ -41,6 +52,7 @@ metalness={config.metalness}
 />
 );
 }
+
 
 
 // Разбивает стену на участки вокруг оконных и дверных проёмов.
@@ -470,9 +482,25 @@ wall.thickness ?? 0.15,
 />
 
 {ROOM_MATERIALS.walls.texture ? (
+
 <TexturedMaterial
 config={ROOM_MATERIALS.walls}
+repeat={[
+ROOM_MATERIALS.walls.repeat[0] *
+(segment.end - segment.start) / length,
+
+ROOM_MATERIALS.walls.repeat[1] *
+(segment.top - segment.bottom) / wall.height,
+]}
+offset={[
+ROOM_MATERIALS.walls.repeat[0] *
+segment.start / length,
+
+ROOM_MATERIALS.walls.repeat[1] *
+segment.bottom / wall.height,
+]}
 />
+
 ) : (
 <meshStandardMaterial
 color={

@@ -95,18 +95,18 @@ onClearSelection?.();
 <color attach="background" args={['#e8e7e3']} />
 
 {/* Общее освещение */}
-<ambientLight intensity={0.7} />
+<ambientLight intensity={0.6} />
 
 <hemisphereLight
-skyColor="#ffffff"
+skyColor="#e9bd83"
 groundColor="#b9ad9b"
-intensity={0.65}
+intensity={0.79}
 />
 
 {/* Основной свет */}
 <directionalLight
-position={[0, 8, -3]}
-intensity={2}
+position={[-1.3, 15, -5]}
+intensity={0.89}
 castShadow
 shadow-mapSize-width={2048}
 shadow-mapSize-height={2048}
