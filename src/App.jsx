@@ -123,8 +123,12 @@ return;
 const column = objects.length % 3;
 const row = Math.floor(objects.length / 3);
 
+const newId =
+globalThis.crypto?.randomUUID?.() ??
+`object-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
 const newObject = {
-id: crypto.randomUUID(),
+id: newId,
 productId: product.id,
 position: [(column - 1) * 1.5, 0, row * 1.5],
 rotation: [0, 0, 0],
