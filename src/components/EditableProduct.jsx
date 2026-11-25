@@ -4,8 +4,6 @@ import { useThree } from '@react-three/fiber';
 import { Plane, Vector2, Vector3 } from 'three';
 import ProductModel from './ProductModel';
 
-const floorPlane = new Plane(new Vector3(0, 1, 0), 0);
-
 const actionButtonStyle = {
 border: '1px solid rgba(255,255,255,0.13)',
 borderRadius: '10px',
@@ -27,117 +25,205 @@ const DIMENSION_KEYS = [
 'centerZ',
 ];
 
-function MoveArrow({
-position,
-rotation = 0,
-onStep,
-onBeginDrag,
-onDrag,
-onEndDrag,
+const ROTATION_SPEED = 1.4;
+const HOLD_DELAY = 200;
+const ROTATION_STEP = Math.PI / 12;
+
+function RotationButton({
+direction,
+objectId,
+objectRotation,
+onRotate,
+onRotateStep,
+onDragStateChange,
 }) {
-const activePointerRef = useRef(null);
-const pointerStartRef = useRef(null);
-const didDragRef = useRef(false);
+const pointerRef = useRef(null);
+const animationRef = useRef(null);
+const rotationRef = useRef([...objectRotation]);
+const callbacksRef = useRef({});
+const activeRef = useRef(false);
 
-function handlePointerDown(event) {
-event.stopPropagation();
-
-activePointerRef.current = event.pointerId;
-
-pointerStartRef.current = {
-x: event.nativeEvent.clientX,
-y: event.nativeEvent.clientY,
+callbacksRef.current = {
+onRotate,
+onRotateStep,
+onDragStateChange,
 };
 
-didDragRef.current = false;
-onBeginDrag?.(event);
+useEffect(() => {
+if (!activeRef.current) {
+rotationRef.current = [...objectRotation];
+}
+}, [objectRotation]);
+
+const stopAnimation = useCallback(() => {
+if (animationRef.current !== null) {
+cancelAnimationFrame(animationRef.current);
+animationRef.current = null;
+}
+}, []);
+
+const finishInteraction = useCallback((cancelled = false) => {
+const pointer = pointerRef.current;
+
+if (!pointer) return;
+
+stopAnimation();
+
+pointerRef.current = null;
+activeRef.current = false;
+
+if (
+!cancelled &&
+!pointer.startedContinuous
+) {
+callbacksRef.current.onRotateStep?.(
+direction * ROTATION_STEP
+);
 }
 
-function handlePointerMove(event) {
-if (activePointerRef.current !== event.pointerId) return;
+pointer.target?.releasePointerCapture?.(
+pointer.pointerId
+);
 
+callbacksRef.current.onDragStateChange?.(false);
+}, [direction, stopAnimation]);
+
+useEffect(() => {
+return () => {
+stopAnimation();
+
+if (activeRef.current) {
+callbacksRef.current.onDragStateChange?.(false);
+}
+};
+}, [stopAnimation]);
+
+function handlePointerDown(event) {
+event.preventDefault();
 event.stopPropagation();
 
-const start = pointerStartRef.current;
+if (pointerRef.current) return;
 
-if (start) {
-const dx = event.nativeEvent.clientX - start.x;
-const dy = event.nativeEvent.clientY - start.y;
+const target = event.currentTarget;
 
-if (Math.sqrt(dx * dx + dy * dy) > 4) {
-didDragRef.current = true;
+target.setPointerCapture?.(event.pointerId);
+
+activeRef.current = true;
+
+pointerRef.current = {
+pointerId: event.pointerId,
+target,
+startedAt: performance.now(),
+lastFrame: null,
+startedContinuous: false,
+blocked: false,
+};
+
+callbacksRef.current.onDragStateChange?.(true);
+
+function animate(timestamp) {
+const pointer = pointerRef.current;
+
+if (!pointer || pointer.blocked) return;
+
+const elapsed = timestamp - pointer.startedAt;
+
+if (elapsed >= HOLD_DELAY) {
+if (!pointer.startedContinuous) {
+pointer.startedContinuous = true;
+pointer.lastFrame = timestamp;
+} else {
+const deltaTime = Math.min(
+(timestamp - pointer.lastFrame) / 1000,
+0.05
+);
+
+pointer.lastFrame = timestamp;
+
+const nextRotation = [
+rotationRef.current[0],
+rotationRef.current[1] +
+direction * ROTATION_SPEED * deltaTime,
+rotationRef.current[2],
+];
+
+const accepted =
+callbacksRef.current.onRotate?.(
+objectId,
+nextRotation
+);
+
+if (accepted) {
+rotationRef.current = [...nextRotation];
+} else {
+pointer.blocked = true;
+return;
 }
 }
+}
 
-onDrag?.(event);
+animationRef.current = requestAnimationFrame(animate);
+}
+
+animationRef.current = requestAnimationFrame(animate);
 }
 
 function handlePointerUp(event) {
-if (activePointerRef.current !== event.pointerId) return;
-
-event.stopPropagation();
-onEndDrag?.(event);
-
-activePointerRef.current = null;
-pointerStartRef.current = null;
-}
-
-function handleClick(event) {
-event.stopPropagation();
-
-if (didDragRef.current) {
-didDragRef.current = false;
+if (
+!pointerRef.current ||
+pointerRef.current.pointerId !== event.pointerId
+) {
 return;
 }
 
-onStep?.();
+event.preventDefault();
+event.stopPropagation();
+
+finishInteraction(false);
+}
+
+function handlePointerCancel(event) {
+if (
+!pointerRef.current ||
+pointerRef.current.pointerId !== event.pointerId
+) {
+return;
+}
+
+event.stopPropagation();
+finishInteraction(true);
 }
 
 return (
-<group
-position={position}
-rotation={[0, rotation, 0]}
->
-<mesh
-position={[0.16, 0, 0]}
-rotation={[0, 0, -Math.PI / 2]}
->
-<cylinderGeometry args={[0.035, 0.035, 0.38, 12]} />
-<meshStandardMaterial
-color="#55b9ee"
-emissive="#176b9b"
-emissiveIntensity={0.35}
-/>
-</mesh>
-
-<mesh
-position={[0.39, 0, 0]}
-rotation={[0, 0, -Math.PI / 2]}
->
-<coneGeometry args={[0.12, 0.22, 4]} />
-<meshStandardMaterial
-color="#55b9ee"
-emissive="#176b9b"
-emissiveIntensity={0.35}
-/>
-</mesh>
-
-<mesh
-position={[0.32, 0, 0]}
+<button
+type="button"
+aria-label={
+direction < 0
+? 'Вращать влево'
+: 'Вращать вправо'
+}
 onPointerDown={handlePointerDown}
-onPointerMove={handlePointerMove}
 onPointerUp={handlePointerUp}
-onPointerCancel={handlePointerUp}
-onClick={handleClick}
+onPointerCancel={handlePointerCancel}
+onContextMenu={event => event.preventDefault()}
+style={{
+width: '48px',
+height: '48px',
+border: '1px solid rgba(255,255,255,0.15)',
+borderRadius: '13px',
+background: '#315b78',
+color: '#ffffff',
+fontSize: '29px',
+lineHeight: 1,
+cursor: 'pointer',
+touchAction: 'none',
+userSelect: 'none',
+WebkitUserSelect: 'none',
+WebkitTapHighlightColor: 'transparent',
+}}
 >
-<boxGeometry args={[0.8, 0.16, 0.35]} />
-<meshBasicMaterial
-transparent
-opacity={0}
-depthWrite={false}
-/>
-</mesh>
-</group>
+{direction < 0 ? '↶' : '↷'}
+</button>
 );
 }
 
@@ -164,7 +250,9 @@ const arrowDragRef = useRef(null);
 const rotationDragRef = useRef(null);
 
 const lastValidPosition = useRef([...object.position]);
-const lastValidRotation = useRef([...(object.rotation ?? [0, 0, 0])]);
+const lastValidRotation = useRef([
+...(object.rotation ?? [0, 0, 0]),
+]);
 
 const [modelDimensions, setModelDimensions] = useState(null);
 
@@ -196,7 +284,9 @@ groupRef.current.position.set(...object.position);
 }, [object.position]);
 
 useEffect(() => {
-lastValidRotation.current = [...(object.rotation ?? [0, 0, 0])];
+lastValidRotation.current = [
+...(object.rotation ?? [0, 0, 0]),
+];
 }, [object.rotation]);
 
 useEffect(() => {
@@ -245,7 +335,7 @@ new Vector3()
 }
 
 function getFloorPoint(event) {
-return getPlanePoint (event, 0);
+return getPlanePoint(event, 0);
 }
 
 function beginPointerInteraction(event) {
@@ -478,9 +568,6 @@ const leftAxis = getWorldAxis([-1, 0]);
 const forwardAxis = getWorldAxis([0, 1]);
 const backwardAxis = getWorldAxis([0, -1]);
 
-const rotationRingRadius =
-Math.max(halfWidth, halfDepth) + 0.55;
-
 return (
 <group
 ref={groupRef}
@@ -577,7 +664,12 @@ onPointerUp={handleRotationPointerUp}
 onPointerCancel={handleRotationPointerUp}
 >
 <torusGeometry
-args={[rotationRingRadius, 0.025, 8, 96]}
+args={[
+Math.max(halfWidth, halfDepth) + 0.55,
+0.025,
+8,
+96,
+]}
 />
 <meshBasicMaterial
 color="#55b9ee"
@@ -591,8 +683,8 @@ opacity={0.9}
 style={{
 display: 'flex',
 alignItems: 'center',
-gap: '6px',
-padding: '8px',
+gap: '9px',
+padding: '9px',
 borderRadius: '14px',
 background: 'rgba(24, 31, 43, 0.94)',
 border: '1px solid rgba(255,255,255,0.13)',
@@ -602,45 +694,23 @@ userSelect: 'none',
 }}
 onPointerDown={event => event.stopPropagation()}
 >
-<button
-style={actionButtonStyle}
-onClick={event => {
-event.stopPropagation();
-onRotateStep?.(-Math.PI / 12);
-}}
->
-−15°
-</button>
+<RotationButton
+direction={-1}
+objectId={object.id}
+objectRotation={object.rotation ?? [0, 0, 0]}
+onRotate={onRotate}
+onRotateStep={onRotateStep}
+onDragStateChange={onDragStateChange}
+/>
 
-<button
-style={actionButtonStyle}
-onClick={event => {
-event.stopPropagation();
-onRotateStep?.(Math.PI / 12);
-}}
->
-+15°
-</button>
-
-<button
-style={actionButtonStyle}
-onClick={event => {
-event.stopPropagation();
-onRotateStep?.(-Math.PI / 2);
-}}
->
-−90°
-</button>
-
-<button
-style={actionButtonStyle}
-onClick={event => {
-event.stopPropagation();
-onRotateStep?.(Math.PI / 2);
-}}
->
-+90°
-</button>
+<RotationButton
+direction={1}
+objectId={object.id}
+objectRotation={object.rotation ?? [0, 0, 0]}
+onRotate={onRotate}
+onRotateStep={onRotateStep}
+onDragStateChange={onDragStateChange}
+/>
 </div>
 </Html>
 </>
@@ -712,3 +782,116 @@ onEndDrag={handleArrowPointerUp}
 );
 }
 
+function MoveArrow({
+position,
+rotation = 0,
+onStep,
+onBeginDrag,
+onDrag,
+onEndDrag,
+}) {
+const activePointerRef = useRef(null);
+const pointerStartRef = useRef(null);
+const didDragRef = useRef(false);
+
+function handlePointerDown(event) {
+event.stopPropagation();
+
+activePointerRef.current = event.pointerId;
+
+pointerStartRef.current = {
+x: event.nativeEvent.clientX,
+y: event.nativeEvent.clientY,
+};
+
+didDragRef.current = false;
+onBeginDrag?.(event);
+}
+
+function handlePointerMove(event) {
+if (activePointerRef.current !== event.pointerId) return;
+
+event.stopPropagation();
+
+const start = pointerStartRef.current;
+
+if (start) {
+const dx = event.nativeEvent.clientX - start.x;
+const dy = event.nativeEvent.clientY - start.y;
+
+if (Math.sqrt(dx * dx + dy * dy) > 4) {
+didDragRef.current = true;
+}
+}
+
+onDrag?.(event);
+}
+
+function handlePointerUp(event) {
+if (activePointerRef.current !== event.pointerId) return;
+
+event.stopPropagation();
+onEndDrag?.(event);
+
+activePointerRef.current = null;
+pointerStartRef.current = null;
+}
+
+function handleClick(event) {
+event.stopPropagation();
+
+if (didDragRef.current) {
+didDragRef.current = false;
+return;
+}
+
+onStep?.();
+}
+
+return (
+<group
+position={position}
+rotation={[0, rotation, 0]}
+>
+<mesh
+position={[0.16, 0, 0]}
+rotation={[0, 0, -Math.PI / 2]}
+>
+<cylinderGeometry args={[0.035, 0.035, 0.38, 12]} />
+<meshStandardMaterial
+color="#55b9ee"
+emissive="#176b9b"
+emissiveIntensity={0.35}
+/>
+</mesh>
+
+<mesh
+position={[0.39, 0, 0]}
+rotation={[0, 0, -Math.PI / 2]}
+>
+<coneGeometry args={[0.12, 0.22, 4]} />
+<meshStandardMaterial
+color="#55b9ee"
+emissive="#176b9b"
+emissiveIntensity={0.35}
+/>
+</mesh>
+
+<mesh
+position={[0.32, 0, 0]}
+onPointerDown={handlePointerDown}
+onPointerMove={handlePointerMove}
+onPointerUp={handlePointerUp}
+onPointerCancel={handlePointerUp}
+onClick={handleClick}
+>
+<boxGeometry args={[0.8, 0.16, 0.35]} />
+<meshBasicMaterial
+transparent
+opacity={0}
+depthWrite={false}
+/>
+</mesh>
+</group>
+);
+}
