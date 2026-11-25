@@ -1,6 +1,11 @@
 import { useGLTF } from '@react-three/drei';
 import { useMemo, useEffect } from 'react';
-import { Box3, Vector3 } from 'three';
+import {
+Box3,
+EdgesGeometry,
+Vector3,
+BoxGeometry,
+} from 'three';
 
 export default function ProductModel({
 modelPath,
@@ -36,6 +41,16 @@ centerZ: center.z,
 };
 }, [clonedScene]);
 
+const outlineGeometry = useMemo(() => {
+const geometry = new BoxGeometry(
+dimensions.width + 0.06,
+dimensions.height + 0.06,
+dimensions.depth + 0.06
+);
+
+return new EdgesGeometry(geometry, 25);
+}, [dimensions]);
+
 useEffect(() => {
 onDimensions?.(productId, dimensions);
 }, [productId, dimensions, onDimensions]);
@@ -44,14 +59,15 @@ return (
 <group position={position} rotation={rotation}>
 <primitive
 object={clonedScene}
-onClick={(event) => {
+onClick={event => {
 event.stopPropagation();
 onSelect?.();
 }}
 />
 
 {isSelected && (
-<mesh
+<lineSegments
+geometry={outlineGeometry}
 position={[
 dimensions.centerX,
 dimensions.centerY,
@@ -59,21 +75,13 @@ dimensions.centerZ,
 ]}
 raycast={() => null}
 >
-<boxGeometry
-args={[
-dimensions.width + 0.06,
-dimensions.height + 0.06,
-dimensions.depth + 0.06,
-]}
-/>
-<meshBasicMaterial
-color="#55baff"
-wireframe
+<lineBasicMaterial
+color="#72c8ff"
 transparent
-opacity={0.65}
+opacity={0.85}
 depthTest={false}
 />
-</mesh>
+</lineSegments>
 )}
 </group>
 );
