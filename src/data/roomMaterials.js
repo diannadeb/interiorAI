@@ -9,11 +9,11 @@ metalness: 0,
 },
 
 walls: {
-texture: '/textures/reedBlock.jpg',
+texture: '/textures/wall1.jpg',
 repeat: [1,1],
 color: '#eeeae2',
 roughness: 0.95,
-metalness: 0,
+metalness: 0.1,
 },
 
 windowFrame: {
