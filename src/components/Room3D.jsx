@@ -56,8 +56,11 @@ onSelectObject,
 onClearSelection,
 onMoveObject,
 onStepObject,
+onRotateObject,
+onRotateStep,
 onDimensions,
 onStartMoving,
+onStartRotating,
 onRemoveObject,
 }) {
 const controlsRef = useRef(null);
@@ -80,7 +83,10 @@ near: 0.1,
 far: 100,
 }}
 onPointerMissed={() => {
-if (interactionMode !== 'moving') {
+if (
+interactionMode !== 'moving' &&
+interactionMode !== 'rotating'
+) {
 onClearSelection?.();
 }
 }}
@@ -105,7 +111,6 @@ intensity={0.45}
 
 {modelType === 'basic-room' && <RoomModel room={room} />}
 
-{/* Сетка появляется только в режиме перемещения */}
 {interactionMode === 'moving' && (
 <gridHelper
 args={[8, 32, '#777777', '#bbbbbb']}
@@ -133,14 +138,21 @@ isMoving={
 interactionMode === 'moving' &&
 object.id === selectedObjectId
 }
+isRotating={
+interactionMode === 'rotating' &&
+object.id === selectedObjectId
+}
 onSelect={() => onSelectObject?.(object.id)}
 onMove={onMoveObject}
 onStep={(dx, dz) =>
 onStepObject?.(object.id, dx, dz)
 }
+onRotate={onRotateObject}
+onRotateStep={onRotateStep}
 onDimensions={onDimensions}
 onDragStateChange={handleDragStateChange}
 onStartMoving={onStartMoving}
+onStartRotating={onStartRotating}
 onRemove={onRemoveObject}
 />
 </Suspense>
@@ -165,3 +177,4 @@ enableDamping
 </Canvas>
 );
 }
+

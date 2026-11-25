@@ -146,18 +146,25 @@ object,
 product,
 isSelected,
 isMoving,
+isRotating,
 onSelect,
 onMove,
 onStep,
+onRotate,
+onRotateStep,
 onDimensions,
 onDragStateChange,
 onStartMoving,
+onStartRotating,
 onRemove,
 }) {
 const groupRef = useRef();
 const dragRef = useRef(null);
 const arrowDragRef = useRef(null);
+const rotationDragRef = useRef(null);
+
 const lastValidPosition = useRef([...object.position]);
+const lastValidRotation = useRef([...(object.rotation ?? [0, 0, 0])]);
 
 const [modelDimensions, setModelDimensions] = useState(null);
 
@@ -189,8 +196,16 @@ groupRef.current.position.set(...object.position);
 }, [object.position]);
 
 useEffect(() => {
+lastValidRotation.current = [...(object.rotation ?? [0, 0, 0])];
+}, [object.rotation]);
+
+useEffect(() => {
 return () => {
-if (dragRef.current || arrowDragRef.current) {
+if (
+dragRef.current ||
+arrowDragRef.current ||
+rotationDragRef.current
+) {
 gl.domElement.style.touchAction = '';
 onDragStateChange?.(false);
 }
@@ -208,7 +223,7 @@ localAxis[0] * cos + localAxis[1] * sin,
 ];
 }
 
-function getFloorPoint(event) {
+function getPlanePoint(event, height = 0) {
 const rect = gl.domElement.getBoundingClientRect();
 
 const pointer = new Vector2(
@@ -218,10 +233,19 @@ const pointer = new Vector2(
 
 raycaster.setFromCamera(pointer, camera);
 
+const plane = new Plane(
+new Vector3(0, 1, 0),
+-height
+);
+
 return raycaster.ray.intersectPlane(
-floorPlane,
+plane,
 new Vector3()
 );
+}
+
+function getFloorPoint(event) {
+return getPlanePoint (event, 0);
 }
 
 function beginPointerInteraction(event) {
@@ -302,6 +326,8 @@ currentDrag.pointerId
 function handleArrowPointerDown(event, axis) {
 if (!isMoving || !groupRef.current) return;
 
+event.stopPropagation();
+
 const floorPoint = getFloorPoint(event);
 if (!floorPoint) return;
 
@@ -328,6 +354,8 @@ drag.pointerId !== event.pointerId ||
 ) {
 return;
 }
+
+event.stopPropagation();
 
 const floorPoint = getFloorPoint(event);
 if (!floorPoint) return;
@@ -360,7 +388,80 @@ const drag = arrowDragRef.current;
 
 if (!drag || drag.pointerId !== event.pointerId) return;
 
+event.stopPropagation();
 arrowDragRef.current = null;
+
+endPointerInteraction(drag.target, drag.pointerId);
+}
+
+function handleRotationPointerDown(event) {
+if (!isRotating || !groupRef.current) return;
+
+event.stopPropagation();
+
+const point = getPlanePoint(event, object.position[1]);
+if (!point) return;
+
+const dx = point.x - object.position[0];
+const dz = point.z - object.position[2];
+
+rotationDragRef.current = {
+pointerId: event.pointerId,
+startPointerAngle: Math.atan2(dz, dx),
+startRotation: object.rotation?.[1] ?? 0,
+target: event.target,
+};
+
+beginPointerInteraction(event);
+}
+
+function handleRotationPointerMove(event) {
+const drag = rotationDragRef.current;
+
+if (
+!isRotating ||
+!drag ||
+drag.pointerId !== event.pointerId
+) {
+return;
+}
+
+event.stopPropagation();
+
+const point = getPlanePoint(event, object.position[1]);
+if (!point) return;
+
+const dx = point.x - object.position[0];
+const dz = point.z - object.position[2];
+
+const currentPointerAngle = Math.atan2(dz, dx);
+
+let delta = currentPointerAngle - drag.startPointerAngle;
+
+if (delta > Math.PI) delta -= Math.PI * 2;
+if (delta < -Math.PI) delta += Math.PI * 2;
+
+const newRotation = [
+object.rotation?.[0] ?? 0,
+drag.startRotation + delta,
+object.rotation?.[2] ?? 0,
+];
+
+const accepted = onRotate?.(object.id, newRotation);
+
+if (accepted) {
+lastValidRotation.current = [...newRotation];
+}
+}
+
+function handleRotationPointerUp(event) {
+const drag = rotationDragRef.current;
+
+if (!drag || drag.pointerId !== event.pointerId) return;
+
+event.stopPropagation();
+rotationDragRef.current = null;
+
 endPointerInteraction(drag.target, drag.pointerId);
 }
 
@@ -377,6 +478,9 @@ const leftAxis = getWorldAxis([-1, 0]);
 const forwardAxis = getWorldAxis([0, 1]);
 const backwardAxis = getWorldAxis([0, -1]);
 
+const rotationRingRadius =
+Math.max(halfWidth, halfDepth) + 0.55;
+
 return (
 <group
 ref={groupRef}
@@ -389,7 +493,7 @@ onPointerCancel={handlePointerUp}
 onClick={event => {
 event.stopPropagation();
 
-if (!isMoving) {
+if (!isMoving && !isRotating) {
 onSelect?.();
 }
 }}
@@ -405,7 +509,7 @@ productId={object.id}
 isSelected={isSelected}
 />
 
-{isSelected && !isMoving && (
+{isSelected && !isMoving && !isRotating && (
 <Html position={[0, 1.3, 0]} center>
 <div
 style={{
@@ -436,6 +540,19 @@ onStartMoving?.();
 <button
 style={{
 ...actionButtonStyle,
+background: '#315b78',
+}}
+onClick={event => {
+event.stopPropagation();
+onStartRotating?.();
+}}
+>
+↻ Повернуть
+</button>
+
+<button
+style={{
+...actionButtonStyle,
 background: '#713b43',
 }}
 onClick={event => {
@@ -447,6 +564,86 @@ onRemove?.();
 </button>
 </div>
 </Html>
+)}
+
+{isSelected && isRotating && (
+<>
+<mesh
+position={[0, 0.06, 0]}
+rotation={[-Math.PI / 2, 0, 0]}
+onPointerDown={handleRotationPointerDown}
+onPointerMove={handleRotationPointerMove}
+onPointerUp={handleRotationPointerUp}
+onPointerCancel={handleRotationPointerUp}
+>
+<torusGeometry
+args={[rotationRingRadius, 0.025, 8, 96]}
+/>
+<meshBasicMaterial
+color="#55b9ee"
+transparent
+opacity={0.9}
+/>
+</mesh>
+
+<Html position={[0, 1.3, 0]} center>
+<div
+style={{
+display: 'flex',
+alignItems: 'center',
+gap: '6px',
+padding: '8px',
+borderRadius: '14px',
+background: 'rgba(24, 31, 43, 0.94)',
+border: '1px solid rgba(255,255,255,0.13)',
+boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
+touchAction: 'none',
+userSelect: 'none',
+}}
+onPointerDown={event => event.stopPropagation()}
+>
+<button
+style={actionButtonStyle}
+onClick={event => {
+event.stopPropagation();
+onRotateStep?.(-Math.PI / 12);
+}}
+>
+−15°
+</button>
+
+<button
+style={actionButtonStyle}
+onClick={event => {
+event.stopPropagation();
+onRotateStep?.(Math.PI / 12);
+}}
+>
++15°
+</button>
+
+<button
+style={actionButtonStyle}
+onClick={event => {
+event.stopPropagation();
+onRotateStep?.(-Math.PI / 2);
+}}
+>
+−90°
+</button>
+
+<button
+style={actionButtonStyle}
+onClick={event => {
+event.stopPropagation();
+onRotateStep?.(Math.PI / 2);
+}}
+>
++90°
+</button>
+</div>
+</Html>
+</>
 )}
 
 {isSelected && isMoving && (

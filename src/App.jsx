@@ -28,6 +28,7 @@ const [selectedObjectId, setSelectedObjectId] = useState(null);
 const [objectDimensions, setObjectDimensions] = useState({});
 const [interactionMode, setInteractionMode] = useState('view');
 const [moveStartPosition, setMoveStartPosition] = useState(null);
+const [rotationStart, setRotationStart] = useState(null);
 
 const currentRoom = useMemo(
 () => rooms.find(room => room.id === currentRoomId),
@@ -85,14 +86,24 @@ room.id === currentRoomId
 }
 
 function handleSelectObject(objectId) {
-if (interactionMode === 'moving') return;
+if (
+interactionMode === 'moving' ||
+interactionMode === 'rotating'
+) {
+return;
+}
 
 setSelectedObjectId(objectId);
 setInteractionMode('selected');
 }
 
 function clearSelection() {
-if (interactionMode === 'moving') return;
+if (
+interactionMode === 'moving' ||
+interactionMode === 'rotating'
+) {
+return;
+}
 
 setSelectedObjectId(null);
 setInteractionMode('view');
@@ -170,8 +181,6 @@ if (!product) return false;
 const rules = getPlacementRules(product);
 const dimensions = objectDimensions[objectId];
 
-// Пока размеры модели не загружены, не разрешаем перемещение:
-// иначе предмет мог бы проскочить сквозь другой до измерения.
 if (!dimensions) return false;
 
 const safePosition = [...newPosition];
@@ -204,8 +213,6 @@ continue;
 
 const otherDimensions = objectDimensions[otherObject.id];
 
-// Не проверяем столкновение с предметом, размеры которого
-// ещё не загрузились.
 if (!otherDimensions) continue;
 
 if (
@@ -251,6 +258,148 @@ currentObject.position[2] + dz * step,
 moveObject(objectId, newPosition);
 }
 
+function startRotating() {
+const selectedObject = objects.find(
+object => object.id === selectedObjectId
+);
+
+if (!selectedObject) return;
+
+const product = products.find(
+item => item.id === selectedObject.productId
+);
+
+if (!product || !getPlacementRules(product).canRotate) {
+return;
+}
+
+setRotationStart([
+...(selectedObject.rotation ?? [0, 0, 0]),
+]);
+
+setInteractionMode('rotating');
+}
+
+function rotateObject(objectId, newRotation) {
+const currentObject = objects.find(
+object => object.id === objectId
+);
+
+if (!currentObject || !currentRoom) return false;
+
+const product = products.find(
+item => item.id === currentObject.productId
+);
+
+if (!product) return false;
+
+const rules = getPlacementRules(product);
+
+if (!rules.canRotate) return false;
+
+const dimensions = objectDimensions[objectId];
+
+if (!dimensions) return false;
+
+if (
+!Array.isArray(newRotation) ||
+newRotation.length !== 3 ||
+!newRotation.every(Number.isFinite)
+) {
+return false;
+}
+
+const safeRotation = [...newRotation];
+
+if (currentObject.supportSurface === 'floor') {
+if (
+!canFitObjectOnFloor(
+currentRoom,
+currentObject.position,
+dimensions,
+safeRotation
+)
+) {
+return false;
+}
+}
+
+for (const otherObject of objects) {
+if (otherObject.id === objectId) continue;
+
+if (
+otherObject.supportSurface !== currentObject.supportSurface
+) {
+continue;
+}
+
+const otherDimensions = objectDimensions[otherObject.id];
+
+if (!otherDimensions) continue;
+
+if (
+objectsCollide(
+currentObject.position,
+dimensions,
+safeRotation,
+otherObject.position,
+otherDimensions,
+otherObject.rotation
+)
+) {
+return false;
+}
+}
+
+updateCurrentRoom(previous =>
+previous.map(object =>
+object.id === objectId
+? { ...object, rotation: safeRotation }
+: object
+)
+);
+
+return true;
+}
+
+function stepObjectRotation(delta) {
+const currentObject = objects.find(
+object => object.id === selectedObjectId
+);
+
+if (!currentObject) return;
+
+const currentRotation = currentObject.rotation ?? [0, 0, 0];
+
+const newRotation = [
+currentRotation[0],
+currentRotation[1] + delta,
+currentRotation[2],
+];
+
+rotateObject(selectedObjectId, newRotation);
+}
+
+function confirmRotating() {
+setRotationStart(null);
+setInteractionMode('selected');
+}
+
+function cancelRotating() {
+if (!selectedObjectId || !rotationStart) return;
+
+updateCurrentRoom(previous =>
+previous.map(object =>
+object.id === selectedObjectId
+? { ...object, rotation: [...rotationStart] }
+: object
+)
+);
+
+setRotationStart(null);
+setInteractionMode('selected');
+}
+
 function removeSelectedObject() {
 if (!selectedObjectId) return;
 
@@ -266,6 +415,7 @@ return updated;
 
 setSelectedObjectId(null);
 setMoveStartPosition(null);
+setRotationStart(null);
 setInteractionMode('view');
 }
 
@@ -274,14 +424,24 @@ if (interactionMode === 'moving') {
 cancelMoving();
 }
 
+if (interactionMode === 'rotating') {
+cancelRotating();
+}
+
 setCurrentRoomId(roomId);
 setSelectedObjectId(null);
 setMoveStartPosition(null);
+setRotationStart(null);
 setInteractionMode('view');
 }
 
 function clearRoom() {
-if (interactionMode === 'moving') return;
+if (
+interactionMode === 'moving' ||
+interactionMode === 'rotating'
+) {
+return;
+}
 
 updateCurrentRoom(() => []);
 
@@ -297,6 +457,7 @@ return updated;
 
 setSelectedObjectId(null);
 setMoveStartPosition(null);
+setRotationStart(null);
 setInteractionMode('view');
 }
 
@@ -414,6 +575,50 @@ fontWeight: 600,
 </div>
 )}
 
+{interactionMode === 'rotating' && (
+<div
+style={{
+position: 'absolute',
+zIndex: 10,
+top: '12px',
+left: '50%',
+transform: 'translateX(-50%)',
+display: 'flex',
+gap: '8px',
+}}
+>
+<button
+onClick={confirmRotating}
+style={{
+border: 0,
+borderRadius: '9px',
+padding: '10px 14px',
+background: '#287b58',
+color: '#ffffff',
+cursor: 'pointer',
+fontWeight: 600,
+}}
+>
+✓ Подтвердить
+</button>
+
+<button
+onClick={cancelRotating}
+style={{
+border: 0,
+borderRadius: '9px',
+padding: '10px 14px',
+background: '#713b43',
+color: '#ffffff',
+cursor: 'pointer',
+fontWeight: 600,
+}}
+>
+✕ Отменить
+</button>
+</div>
+)}
+
 {currentRoom && (
 <Room3D
 room={currentRoom}
@@ -424,8 +629,11 @@ onSelectObject={handleSelectObject}
 onClearSelection={clearSelection}
 onMoveObject={moveObject}
 onStepObject={stepObject}
+onRotateObject={rotateObject}
+onRotateStep={stepObjectRotation}
 onDimensions={handleDimensions}
 onStartMoving={startMoving}
+onStartRotating={startRotating}
 onRemoveObject={removeSelectedObject}
 />
 )}
@@ -459,3 +667,4 @@ onChange={event => setSearch(event.target.value)}
 }
 
 export default App;
+
