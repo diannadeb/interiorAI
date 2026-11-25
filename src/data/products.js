@@ -1,6 +1,5 @@
 export const products = [
-
-    {
+{
 id: 'sofa-001',
 name: 'Диван Reversi',
 category: 'furniture',
@@ -20,9 +19,7 @@ allowedSurfaces: ['floor'],
 allowVerticalMovement: false,
 canRotate: true,
 },
-
 },
-
 {
 id: 'lamp-001',
 name: 'Напольная лампа',
@@ -43,9 +40,7 @@ allowedSurfaces: ['floor'],
 allowVerticalMovement: false,
 canRotate: true,
 },
-
 },
-
 {
 id: 'chair-001',
 name: 'Мягкое кресло',
@@ -66,17 +61,15 @@ allowedSurfaces: ['floor'],
 allowVerticalMovement: false,
 canRotate: true,
 },
-
 },
-
 {
 id: 'table-001',
 name: 'Журнальный столик',
 category: 'furniture',
 subcategory: 'coffee-tables',
-description: 'Компактный журнальный столик',
+description: 'Столик с поверхностью для размещения декора',
 images: [],
-model3D: null,
+model3D: '/models/table1.glb',
 price: 8200,
 attributes: {
 material: 'Дерево',
@@ -89,9 +82,18 @@ allowedSurfaces: ['floor'],
 allowVerticalMovement: false,
 canRotate: true,
 },
-
+surfaces: [
+{
+id: 'top',
+type: 'horizontal',
+width: 1.4,
+depth: 2.9,
+thickness: 0.0219,
+center: [0, 0, 0],
+accepts: ['decor'],
 },
-
+],
+},
 {
 id: 'vase-001',
 name: 'Декоративная ваза',
@@ -108,11 +110,10 @@ style: 'Минимализм',
 },
 tags: ['ваза', 'декор', 'керамика'],
 placement: {
-allowedSurfaces: ['floor', 'furniture'],
+allowedSurfaces: ['furniture'],
 allowVerticalMovement: false,
 canRotate: true,
 },
-
 },
 ];
 
