@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { Plane, Vector2, Vector3 } from 'three';
@@ -18,10 +18,18 @@ cursor: 'pointer',
 whiteSpace: 'nowrap',
 };
 
+const DIMENSION_KEYS = [
+'width',
+'height',
+'depth',
+'centerX',
+'centerY',
+'centerZ',
+];
+
 function MoveArrow({
 position,
 rotation = 0,
-axis,
 onStep,
 onBeginDrag,
 onDrag,
@@ -35,13 +43,15 @@ function handlePointerDown(event) {
 event.stopPropagation();
 
 activePointerRef.current = event.pointerId;
+
 pointerStartRef.current = {
 x: event.nativeEvent.clientX,
 y: event.nativeEvent.clientY,
 };
+
 didDragRef.current = false;
 
-onBeginDrag?.(event, axis);
+onBeginDrag?.(event);
 }
 
 function handlePointerMove(event) {
@@ -114,7 +124,6 @@ emissiveIntensity={0.35}
 />
 </mesh>
 
-{/* Невидимая область, за которую можно нажать или потянуть */}
 <mesh
 position={[0.32, 0, 0]}
 onPointerDown={handlePointerDown}
@@ -152,7 +161,27 @@ const dragRef = useRef(null);
 const arrowDragRef = useRef(null);
 const lastValidPosition = useRef([...object.position]);
 
+const [modelDimensions, setModelDimensions] = useState(null);
+
 const { camera, raycaster, gl } = useThree();
+
+// Получаем реальные габариты модели и передаём их в App.jsx
+const handleDimensions = useCallback((productId, dimensions) => {
+setModelDimensions(previous => {
+if (
+previous &&
+DIMENSION_KEYS.every(
+key => previous[key] === dimensions[key]
+)
+) {
+return previous;
+}
+
+return dimensions;
+});
+
+onDimensions?.(productId, dimensions);
+}, [onDimensions]);
 
 useEffect(() => {
 lastValidPosition.current = [...object.position];
@@ -170,6 +199,18 @@ onDragStateChange?.(false);
 }
 };
 }, [gl, onDragStateChange]);
+
+// Переводим локальное направление стрелки в мировые координаты
+function getWorldAxis(localAxis) {
+const angle = object.rotation?.[1] ?? 0;
+const cos = Math.cos(angle);
+const sin = Math.sin(angle);
+
+return [
+localAxis[0] * cos + localAxis[1] * sin,
+-localAxis[0] * sin + localAxis[1] * cos,
+];
+}
 
 function getFloorPoint(event) {
 const rect = gl.domElement.getBoundingClientRect();
@@ -189,12 +230,14 @@ new Vector3()
 
 function beginPointerInteraction(event) {
 event.target.setPointerCapture?.(event.pointerId);
+
 gl.domElement.style.touchAction = 'none';
 onDragStateChange?.(true);
 }
 
 function endPointerInteraction(target, pointerId) {
 target?.releasePointerCapture?.(pointerId);
+
 gl.domElement.style.touchAction = '';
 onDragStateChange?.(false);
 }
@@ -282,7 +325,7 @@ target: event.target,
 beginPointerInteraction(event);
 }
 
-// Движение предмета строго вдоль выбранной стрелки
+// Двигаем предмет строго по мировой оси стрелки
 function handleArrowPointerMove(event) {
 const drag = arrowDragRef.current;
 
@@ -331,6 +374,20 @@ arrowDragRef.current = null;
 endPointerInteraction(drag.target, drag.pointerId);
 }
 
+// Расстояние до краёв модели определяется её настоящими габаритами
+const arrowGap = 0.2;
+const arrowY = 0.045;
+
+const centerX = modelDimensions?.centerX ?? 0;
+const centerZ = modelDimensions?.centerZ ?? 0;
+const halfWidth = (modelDimensions?.width ?? 1.9) / 2;
+const halfDepth = (modelDimensions?.depth ?? 1.9) / 2;
+
+const rightAxis = getWorldAxis([1, 0]);
+const leftAxis = getWorldAxis([-1, 0]);
+const forwardAxis = getWorldAxis([0, 1]);
+const backwardAxis = getWorldAxis([0, -1]);
+
 return (
 <group
 ref={groupRef}
@@ -353,7 +410,7 @@ modelPath={product.model3D}
 position={[0, 0, 0]}
 rotation={[0, 0, 0]}
 onSelect={onSelect}
-onDimensions={onDimensions}
+onDimensions={handleDimensions}
 productId={object.id}
 isSelected={isSelected}
 />
@@ -405,40 +462,60 @@ onRemove?.();
 {isSelected && isMoving && (
 <>
 <MoveArrow
-position={[1.15, 0.045, 0]}
-axis={[1, 0]}
-onStep={() => onStep?.(1, 0)}
-onBeginDrag={handleArrowPointerDown}
+position={[
+centerX + halfWidth + arrowGap,
+arrowY,
+centerZ,
+]}
+onStep={() => onStep?.(...rightAxis)}
+onBeginDrag={event =>
+handleArrowPointerDown(event, rightAxis)
+}
 onDrag={handleArrowPointerMove}
 onEndDrag={handleArrowPointerUp}
 />
 
 <MoveArrow
-position={[-1.15, 0.045, 0]}
+position={[
+centerX - halfWidth - arrowGap,
+arrowY,
+centerZ,
+]}
 rotation={Math.PI}
-axis={[-1, 0]}
-onStep={() => onStep?.(-1, 0)}
-onBeginDrag={handleArrowPointerDown}
+onStep={() => onStep?.(...leftAxis)}
+onBeginDrag={event =>
+handleArrowPointerDown(event, leftAxis)
+}
 onDrag={handleArrowPointerMove}
 onEndDrag={handleArrowPointerUp}
 />
 
 <MoveArrow
-position={[0, 0.045, 1.15]}
+position={[
+centerX,
+arrowY,
+centerZ + halfDepth + arrowGap,
+]}
 rotation={-Math.PI / 2}
-axis={[0, 1]}
-onStep={() => onStep?.(0, 1)}
-onBeginDrag={handleArrowPointerDown}
+onStep={() => onStep?.(...forwardAxis)}
+onBeginDrag={event =>
+handleArrowPointerDown(event, forwardAxis)
+}
 onDrag={handleArrowPointerMove}
 onEndDrag={handleArrowPointerUp}
 />
 
 <MoveArrow
-position={[0, 0.045, -1.15]}
+position={[
+centerX,
+arrowY,
+centerZ - halfDepth - arrowGap,
+]}
 rotation={Math.PI / 2}
-axis={[0, -1]}
-onStep={() => onStep?.(0, -1)}
-onBeginDrag={handleArrowPointerDown}
+onStep={() => onStep?.(...backwardAxis)}
+onBeginDrag={event =>
+handleArrowPointerDown(event, backwardAxis)
+}
 onDrag={handleArrowPointerMove}
 onEndDrag={handleArrowPointerUp}
 />
@@ -447,3 +524,4 @@ onEndDrag={handleArrowPointerUp}
 </group>
 );
 }
+
