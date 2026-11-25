@@ -13,6 +13,7 @@ outline: [
 [4, 3.5],
 [-4, 3.5],
 ],
+color: '#b9a58c',
 },
 
 walls: [
@@ -22,6 +23,7 @@ start: [-4, -3.5],
 end: [4, -3.5],
 height: 4,
 thickness: 0.15,
+color: '#eeeae2',
 },
 {
 id: 'left-wall',
@@ -29,6 +31,7 @@ start: [-4, -3.5],
 end: [-4, 3.5],
 height: 4,
 thickness: 0.15,
+color: '#e5e0d7',
 },
 {
 id: 'right-wall',
@@ -36,10 +39,26 @@ start: [4, -3.5],
 end: [4, 3.5],
 height: 4,
 thickness: 0.15,
+color: '#e5e0d7',
+},
+],
+
+windows: [
+{
+wallId: 'back-wall',
+width: 2.5,
+height: 1.7,
+centerHeight: 2.3,
+color: '#a9c9d2',
 },
 ],
 
 ceilingHeight: 4,
+},
+
+finishes: {
+floor: 'wood',
+walls: 'warm-white',
 },
 },
 ];

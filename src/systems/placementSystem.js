@@ -1,3 +1,5 @@
+const EPSILON = 0.000001;
+
 export function canPlaceOnSurface(product, surfaceType) {
 const allowedSurfaces = product.placement?.allowedSurfaces ?? [];
 return allowedSurfaces.includes(surfaceType);
@@ -24,18 +26,16 @@ const outline = room?.geometry?.floor?.outline;
 
 if (!outline || outline.length < 3) return null;
 
-const xCoordinates = outline.map(point => point[0]);
-const zCoordinates = outline.map(point => point[1]);
+const x = outline.map(point => point[0]);
+const z = outline.map(point => point[1]);
 
 return {
-minX: Math.min(...xCoordinates),
-maxX: Math.max(...xCoordinates),
-minZ: Math.min(...zCoordinates),
-maxZ: Math.max(...zCoordinates),
+minX: Math.min(...x),
+maxX: Math.max(...x),
+minZ: Math.min(...z),
+maxZ: Math.max(...z),
 };
 }
-
-const EPSILON = 0.000001;
 
 function isPointOnSegment(point, start, end) {
 const [x, z] = point;
@@ -67,9 +67,7 @@ for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
 const current = outline[i];
 const previous = outline[j];
 
-if (isPointOnSegment(point, previous, current)) {
-return true;
-}
+if (isPointOnSegment(point, previous, current)) return true;
 
 const [x, z] = point;
 const [xi, zi] = current;
@@ -85,14 +83,14 @@ if (intersects) inside = !inside;
 return inside;
 }
 
-function segmentsIntersect(a, b, c, d) {
-function orientation(p, q, r) {
+function orientation(a, b, c) {
 return (
-(q[0] - p[0]) * (r[1] - p[1]) -
-(q[1] - p[1]) * (r[0] - p[0])
+(b[0] - a[0]) * (c[1] - a[1]) -
+(b[1] - a[1]) * (c[0] - a[0])
 );
 }
 
+function segmentsIntersect(a, b, c, d) {
 const o1 = orientation(a, b, c);
 const o2 = orientation(a, b, d);
 const o3 = orientation(c, d, a);
@@ -106,90 +104,74 @@ return (
 );
 }
 
-// Проверяем точку относительно повёрнутого прямоугольника
-function isPointStrictlyInsideRectangle(
-point,
-centerX,
-centerZ,
+function getFootprint(position, dimensions, rotation = [0, 0, 0]) {
+const angle = rotation[1] ?? 0;
+const cos = Math.cos(angle);
+const sin = Math.sin(angle);
+
+const centerX = dimensions.centerX ?? 0;
+const centerZ = dimensions.centerZ ?? 0;
+
+const worldCenterX =
+position[0] + centerX * cos + centerZ * sin;
+const worldCenterZ =
+position[2] - centerX * sin + centerZ * cos;
+
+const halfWidth = dimensions.width / 2;
+const halfDepth = dimensions.depth / 2;
+
+const corners = [
+[-halfWidth, -halfDepth],
+[halfWidth, -halfDepth],
+[halfWidth, halfDepth],
+[-halfWidth, halfDepth],
+].map(([x, z]) => [
+worldCenterX + x * cos + z * sin,
+worldCenterZ - x * sin + z * cos,
+]);
+
+return {
+center: [worldCenterX, worldCenterZ],
 halfWidth,
 halfDepth,
 cos,
-sin
-) {
-const dx = point[0] - centerX;
-const dz = point[1] - centerZ;
-
-const localX = dx * cos - dz * sin;
-const localZ = dx * sin + dz * cos;
-
-return (
-Math.abs(localX) < halfWidth - EPSILON &&
-Math.abs(localZ) < halfDepth - EPSILON
-);
+sin,
+corners,
+axes: [
+[cos, -sin],
+[sin, cos],
+],
+};
 }
 
-// Проверяем, целиком ли предмет помещается на полу
 export function canFitObjectOnFloor(
 room,
 position,
 dimensions,
 rotation = [0, 0, 0]
 ) {
-if (!dimensions || !position) return false;
-
 const outline = room?.geometry?.floor?.outline;
 
-if (!outline || outline.length < 3) return false;
-
-const {
-width,
-depth,
-centerX = 0,
-centerZ = 0,
-} = dimensions;
+if (!outline || outline.length < 3 || !dimensions || !position) {
+return false;
+}
 
 if (
-!Number.isFinite(width) ||
-!Number.isFinite(depth) ||
-width <= 0 ||
-depth <= 0
+!Number.isFinite(dimensions.width) ||
+!Number.isFinite(dimensions.depth) ||
+dimensions.width <= 0 ||
+dimensions.depth <= 0
 ) {
 return false;
 }
 
-const [x, , z] = position;
-const angle = rotation[1] ?? 0;
+const footprint = getFootprint(position, dimensions, rotation);
+const { corners, center, halfWidth, halfDepth, cos, sin } = footprint;
 
-const halfWidth = width / 2;
-const halfDepth = depth / 2;
-
-const cos = Math.cos(angle);
-const sin = Math.sin(angle);
-
-const centerOffsetX = centerX * cos + centerZ * sin;
-const centerOffsetZ = -centerX * sin + centerZ * cos;
-
-const worldCenterX = x + centerOffsetX;
-const worldCenterZ = z + centerOffsetZ;
-
-const localCorners = [
-[-halfWidth, -halfDepth],
-[halfWidth, -halfDepth],
-[halfWidth, halfDepth],
-[-halfWidth, halfDepth],
-];
-
-const corners = localCorners.map(([localX, localZ]) => [
-worldCenterX + localX * cos + localZ * sin,
-worldCenterZ - localX * sin + localZ * cos,
-]);
-
-// Все четыре угла предмета должны находиться в комнате
 if (!corners.every(corner => isPointInsideRoom(room, corner))) {
 return false;
 }
 
-// Стороны предмета не должны пересекать границу комнаты
 for (let i = 0; i < corners.length; i++) {
 const next = (i + 1) % corners.length;
 
@@ -209,18 +191,16 @@ return false;
 }
 }
 
-// Проверяем, не проходит ли граница комнаты через предмет
 for (const roomPoint of outline) {
+const dx = roomPoint[0] - center[0];
+const dz = roomPoint[1] - center[1];
+
+const localX = dx * cos - dz * sin;
+const localZ = dx * sin + dz * cos;
+
 if (
-isPointStrictlyInsideRectangle(
-roomPoint,
-worldCenterX,
-worldCenterZ,
-halfWidth,
-halfDepth,
-cos,
-sin
-)
+Math.abs(localX) < halfWidth - EPSILON &&
+Math.abs(localZ) < halfDepth - EPSILON
 ) {
 return false;
 }
@@ -229,3 +209,49 @@ return false;
 return true;
 }
 
+function projectionsOverlap(a, b, axis) {
+const project = corners =>
+corners.map(point => point[0] * axis[0] + point[1] * axis[1]);
+
+const aProjection = project(a.corners);
+const bProjection = project(b.corners);
+
+const aMin = Math.min(...aProjection);
+const aMax = Math.max(...aProjection);
+const bMin = Math.min(...bProjection);
+const bMax = Math.max(...bProjection);
+
+return aMax > bMin + EPSILON && bMax > aMin + EPSILON;
+}
+
+export function objectsCollide(
+positionA,
+dimensionsA,
+rotationA,
+positionB,
+dimensionsB,
+rotationB
+) {
+if (!dimensionsA || !dimensionsB) return false;
+
+const a = getFootprint(positionA, dimensionsA, rotationA);
+const b = getFootprint(positionB, dimensionsB, rotationB);
+
+const bottomA = positionA[1] + (dimensionsA.centerY ?? 0) -
+dimensionsA.height / 2;
+const topA = bottomA + dimensionsA.height;
+
+const bottomB = positionB[1] + (dimensionsB.centerY ?? 0) -
+dimensionsB.height / 2;
+const topB = bottomB + dimensionsB.height;
+
+const verticalOverlap =
+topA > bottomB + EPSILON &&
+topB > bottomA + EPSILON;
+
+if (!verticalOverlap) return false;
+
+const axes = [...a.axes, ...b.axes];
+
+return axes.every(axis => projectionsOverlap(a, b, axis));
+}

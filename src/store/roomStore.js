@@ -1,11 +1,16 @@
 import { initialRooms } from '../data/rooms';
 
-// Получаем список комнат
 export function getRooms() {
 return initialRooms;
 }
 
-// Находим комнату по её ID
-export function getRoomById(roomId) {
-return initialRooms.find((room) => room.id === roomId);
+export function getRoomById(roomId, rooms = initialRooms) {
+return rooms.find(room => room.id === roomId);
+}
+
+export function createRoomState(room) {
+return {
+...room,
+furniture: [...(room.furniture ?? [])],
+};
 }
