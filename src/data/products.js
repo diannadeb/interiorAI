@@ -70,6 +70,7 @@ subcategory: 'coffee-tables',
 description: 'Столик с поверхностью для размещения декора',
 images: [],
 model3D: '/models/table1.glb',
+modelScale: 0.6 ,
 price: 8200,
 attributes: {
 material: 'Дерево',

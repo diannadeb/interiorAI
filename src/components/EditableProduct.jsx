@@ -50,7 +50,6 @@ y: event.nativeEvent.clientY,
 };
 
 didDragRef.current = false;
-
 onBeginDrag?.(event);
 }
 
@@ -77,7 +76,6 @@ function handlePointerUp(event) {
 if (activePointerRef.current !== event.pointerId) return;
 
 event.stopPropagation();
-
 onEndDrag?.(event);
 
 activePointerRef.current = null;
@@ -165,7 +163,6 @@ const [modelDimensions, setModelDimensions] = useState(null);
 
 const { camera, raycaster, gl } = useThree();
 
-// Получаем реальные габариты модели и передаём их в App.jsx
 const handleDimensions = useCallback((productId, dimensions) => {
 setModelDimensions(previous => {
 if (
@@ -200,7 +197,6 @@ onDragStateChange?.(false);
 };
 }, [gl, onDragStateChange]);
 
-// Переводим локальное направление стрелки в мировые координаты
 function getWorldAxis(localAxis) {
 const angle = object.rotation?.[1] ?? 0;
 const cos = Math.cos(angle);
@@ -230,19 +226,16 @@ new Vector3()
 
 function beginPointerInteraction(event) {
 event.target.setPointerCapture?.(event.pointerId);
-
 gl.domElement.style.touchAction = 'none';
 onDragStateChange?.(true);
 }
 
 function endPointerInteraction(target, pointerId) {
 target?.releasePointerCapture?.(pointerId);
-
 gl.domElement.style.touchAction = '';
 onDragStateChange?.(false);
 }
 
-// Перетаскивание самого предмета
 function handlePointerDown(event) {
 if (!isMoving || !groupRef.current) return;
 
@@ -306,7 +299,6 @@ currentDrag.pointerId
 );
 }
 
-// Начало перетаскивания стрелки
 function handleArrowPointerDown(event, axis) {
 if (!isMoving || !groupRef.current) return;
 
@@ -325,7 +317,6 @@ target: event.target,
 beginPointerInteraction(event);
 }
 
-// Двигаем предмет строго по мировой оси стрелки
 function handleArrowPointerMove(event) {
 const drag = arrowDragRef.current;
 
@@ -370,11 +361,9 @@ const drag = arrowDragRef.current;
 if (!drag || drag.pointerId !== event.pointerId) return;
 
 arrowDragRef.current = null;
-
 endPointerInteraction(drag.target, drag.pointerId);
 }
 
-// Расстояние до краёв модели определяется её настоящими габаритами
 const arrowGap = 0.2;
 const arrowY = 0.045;
 
@@ -409,6 +398,7 @@ onSelect?.();
 modelPath={product.model3D}
 position={[0, 0, 0]}
 rotation={[0, 0, 0]}
+modelScale={product.modelScale ?? 1}
 onSelect={onSelect}
 onDimensions={handleDimensions}
 productId={object.id}

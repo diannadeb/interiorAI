@@ -11,6 +11,7 @@ export default function ProductModel({
 modelPath,
 position = [0, 0, 0],
 rotation = [0, 0, 0],
+modelScale = 1,
 onSelect,
 onDimensions,
 productId,
@@ -23,6 +24,11 @@ const clonedScene = useMemo(
 [scene]
 );
 
+const safeScale =
+Number.isFinite(modelScale) && modelScale > 0
+? modelScale
+: 1;
+
 const dimensions = useMemo(() => {
 const box = new Box3().setFromObject(clonedScene);
 const size = new Vector3();
@@ -32,14 +38,14 @@ box.getSize(size);
 box.getCenter(center);
 
 return {
-width: size.x,
-height: size.y,
-depth: size.z,
-centerX: center.x,
-centerY: center.y,
-centerZ: center.z,
+width: size.x * safeScale,
+height: size.y * safeScale,
+depth: size.z * safeScale,
+centerX: center.x * safeScale,
+centerY: center.y * safeScale,
+centerZ: center.z * safeScale,
 };
-}, [clonedScene]);
+}, [clonedScene, safeScale]);
 
 const outlineGeometry = useMemo(() => {
 const geometry = new BoxGeometry(
@@ -57,6 +63,7 @@ onDimensions?.(productId, dimensions);
 
 return (
 <group position={position} rotation={rotation}>
+<group scale={safeScale}>
 <primitive
 object={clonedScene}
 onClick={event => {
@@ -64,6 +71,7 @@ event.stopPropagation();
 onSelect?.();
 }}
 />
+</group>
 
 {isSelected && (
 <lineSegments
@@ -86,3 +94,4 @@ depthTest={false}
 </group>
 );
 }
+
