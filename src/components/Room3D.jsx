@@ -105,6 +105,14 @@ intensity={0.45}
 
 {modelType === 'basic-room' && <RoomModel room={room} />}
 
+{/* Сетка появляется только в режиме перемещения */}
+{interactionMode === 'moving' && (
+<gridHelper
+args={[8, 32, '#777777', '#bbbbbb']}
+position={[0, 0.025, 0]}
+/>
+)}
+
 {objects.map(object => {
 const product = products.find(
 item => item.id === object.productId
@@ -127,7 +135,9 @@ object.id === selectedObjectId
 }
 onSelect={() => onSelectObject?.(object.id)}
 onMove={onMoveObject}
-onStep={(dx, dz) => onStepObject?.(object.id, dx, dz)}
+onStep={(dx, dz) =>
+onStepObject?.(object.id, dx, dz)
+}
 onDimensions={onDimensions}
 onDragStateChange={handleDragStateChange}
 onStartMoving={onStartMoving}
