@@ -25,223 +25,39 @@ const DIMENSION_KEYS = [
 'centerZ',
 ];
 
-const ROTATION_SPEED = 1.4;
-const HOLD_DELAY = 200;
 const ROTATION_STEP = Math.PI / 12;
+const ROTATION_DRAG_THRESHOLD = 4;
 
-function RotationButton({
-direction,
-objectId,
-objectRotation,
-onRotate,
-onRotateStep,
-onDragStateChange,
-}) {
-const pointerRef = useRef(null);
-const animationRef = useRef(null);
-const rotationRef = useRef([...objectRotation]);
-const callbacksRef = useRef({});
-const activeRef = useRef(false);
-
-callbacksRef.current = {
-onRotate,
-onRotateStep,
-onDragStateChange,
-};
-
-useEffect(() => {
-if (!activeRef.current) {
-rotationRef.current = [...objectRotation];
-}
-}, [objectRotation]);
-
-const stopAnimation = useCallback(() => {
-if (animationRef.current !== null) {
-cancelAnimationFrame(animationRef.current);
-animationRef.current = null;
-}
-}, []);
-
-const finishInteraction = useCallback((cancelled = false) => {
-const pointer = pointerRef.current;
-
-if (!pointer) return;
-
-stopAnimation();
-
-pointerRef.current = null;
-activeRef.current = false;
-
-if (
-!cancelled &&
-!pointer.startedContinuous
-) {
-callbacksRef.current.onRotateStep?.(
-direction * ROTATION_STEP
-);
-}
-
-pointer.target?.releasePointerCapture?.(
-pointer.pointerId
-);
-
-callbacksRef.current.onDragStateChange?.(false);
-}, [direction, stopAnimation]);
-
-useEffect(() => {
-return () => {
-stopAnimation();
-
-if (activeRef.current) {
-callbacksRef.current.onDragStateChange?.(false);
-}
-};
-}, [stopAnimation]);
-
-function handlePointerDown(event) {
-event.preventDefault();
-event.stopPropagation();
-
-if (pointerRef.current) return;
-
-const target = event.currentTarget;
-
-target.setPointerCapture?.(event.pointerId);
-
-activeRef.current = true;
-
-pointerRef.current = {
-pointerId: event.pointerId,
-target,
-startedAt: performance.now(),
-lastFrame: null,
-startedContinuous: false,
-blocked: false,
-};
-
-callbacksRef.current.onDragStateChange?.(true);
-
-function animate(timestamp) {
-const pointer = pointerRef.current;
-
-if (!pointer || pointer.blocked) return;
-
-const elapsed = timestamp - pointer.startedAt;
-
-if (elapsed >= HOLD_DELAY) {
-if (!pointer.startedContinuous) {
-pointer.startedContinuous = true;
-pointer.lastFrame = timestamp;
-} else {
-const deltaTime = Math.min(
-(timestamp - pointer.lastFrame) / 1000,
-0.05
-);
-
-pointer.lastFrame = timestamp;
-
-const nextRotation = [
-rotationRef.current[0],
-rotationRef.current[1] +
-direction * ROTATION_SPEED * deltaTime,
-rotationRef.current[2],
+// Положения двух стрелок на круге.
+// Первая отвечает за +15°, вторая — за -15°.
+const ROTATION_ARROWS = [
+{ angle: 0.15, direction: 1 },
+{ angle: 1.25, direction: -1 },
 ];
 
-const accepted =
-callbacksRef.current.onRotate?.(
-objectId,
-nextRotation
-);
-
-if (accepted) {
-rotationRef.current = [...nextRotation];
-} else {
-pointer.blocked = true;
-return;
-}
-}
+function normalizeAngle(angle) {
+while (angle > Math.PI) angle -= Math.PI * 2;
+while (angle < -Math.PI) angle += Math.PI * 2;
+return angle;
 }
 
-animationRef.current = requestAnimationFrame(animate);
-}
-
-animationRef.current = requestAnimationFrame(animate);
-}
-
-function handlePointerUp(event) {
-if (
-!pointerRef.current ||
-pointerRef.current.pointerId !== event.pointerId
-) {
-return;
-}
-
-event.preventDefault();
-event.stopPropagation();
-
-finishInteraction(false);
-}
-
-function handlePointerCancel(event) {
-if (
-!pointerRef.current ||
-pointerRef.current.pointerId !== event.pointerId
-) {
-return;
-}
-
-event.stopPropagation();
-finishInteraction(true);
-}
-
-return (
-<button
-type="button"
-aria-label={
-direction < 0
-? 'Вращать влево'
-: 'Вращать вправо'
-}
-onPointerDown={handlePointerDown}
-onPointerUp={handlePointerUp}
-onPointerCancel={handlePointerCancel}
-onContextMenu={event => event.preventDefault()}
-style={{
-width: '48px',
-height: '48px',
-border: '1px solid rgba(255,255,255,0.15)',
-borderRadius: '13px',
-background: '#315b78',
-color: '#ffffff',
-fontSize: '29px',
-lineHeight: 1,
-cursor: 'pointer',
-touchAction: 'none',
-userSelect: 'none',
-WebkitUserSelect: 'none',
-WebkitTapHighlightColor: 'transparent',
-}}
->
-{direction < 0 ? '↶' : '↷'}
-</button>
-);
+function angularDistance(a, b) {
+return Math.abs(normalizeAngle(a - b));
 }
 
 export default function EditableProduct({
 object,
 product,
+canRotate = true,
 isSelected,
 isMoving,
-isRotating,
 onSelect,
 onMove,
 onStep,
 onRotate,
-onRotateStep,
 onDimensions,
 onDragStateChange,
 onStartMoving,
-onStartRotating,
 onRemove,
 }) {
 const groupRef = useRef();
@@ -284,9 +100,13 @@ groupRef.current.position.set(...object.position);
 }, [object.position]);
 
 useEffect(() => {
-lastValidRotation.current = [
-...(object.rotation ?? [0, 0, 0]),
-];
+const rotation = [...(object.rotation ?? [0, 0, 0])];
+
+lastValidRotation.current = rotation;
+
+if (groupRef.current) {
+groupRef.current.rotation.set(...rotation);
+}
 }, [object.rotation]);
 
 useEffect(() => {
@@ -350,6 +170,8 @@ gl.domElement.style.touchAction = '';
 onDragStateChange?.(false);
 }
 
+// Перемещение самого предмета.
+
 function handlePointerDown(event) {
 if (!isMoving || !groupRef.current) return;
 
@@ -400,7 +222,12 @@ groupRef.current.position.set(...lastValidPosition.current);
 }
 
 function handlePointerUp(event) {
-if (!dragRef.current) return;
+if (
+!dragRef.current ||
+dragRef.current.pointerId !== event.pointerId
+) {
+return;
+}
 
 event.stopPropagation();
 
@@ -412,6 +239,8 @@ currentDrag.target,
 currentDrag.pointerId
 );
 }
+
+// Перемещение с помощью четырёх стрелок.
 
 function handleArrowPointerDown(event, axis) {
 if (!isMoving || !groupRef.current) return;
@@ -484,21 +313,39 @@ arrowDragRef.current = null;
 endPointerInteraction(drag.target, drag.pointerId);
 }
 
-function handleRotationPointerDown(event) {
-if (!isRotating || !groupRef.current) return;
+// Круговое управление вращением.
 
-event.stopPropagation();
+function getRotationPointerAngle(event) {
+const point = getPlanePoint(
+event,
+object.position[1] + 0.06
+);
 
-const point = getPlanePoint(event, object.position[1]);
-if (!point) return;
+if (!point) return null;
 
 const dx = point.x - object.position[0];
 const dz = point.z - object.position[2];
 
+return Math.atan2(dz, dx);
+}
+
+function handleRotationPointerDown(event) {
+if (!isMoving || !canRotate || !groupRef.current) return;
+
+event.stopPropagation();
+
+const angle = getRotationPointerAngle(event);
+if (angle === null) return;
+
 rotationDragRef.current = {
 pointerId: event.pointerId,
-startPointerAngle: Math.atan2(dz, dx),
-startRotation: object.rotation?.[1] ?? 0,
+lastPointerAngle: angle,
+currentRotation: [
+...(object.rotation ?? [0, 0, 0]),
+],
+startClientX: event.nativeEvent.clientX,
+startClientY: event.nativeEvent.clientY,
+dragged: false,
 target: event.target,
 };
 
@@ -509,47 +356,108 @@ function handleRotationPointerMove(event) {
 const drag = rotationDragRef.current;
 
 if (
-!isRotating ||
+!isMoving ||
 !drag ||
-drag.pointerId !== event.pointerId
+drag.pointerId !== event.pointerId ||
+!groupRef.current
 ) {
 return;
 }
 
 event.stopPropagation();
 
-const point = getPlanePoint(event, object.position[1]);
-if (!point) return;
+const dx = event.nativeEvent.clientX - drag.startClientX;
+const dy = event.nativeEvent.clientY - drag.startClientY;
 
-const dx = point.x - object.position[0];
-const dz = point.z - object.position[2];
+const screenDistance = Math.sqrt(dx * dx + dy * dy);
 
-const currentPointerAngle = Math.atan2(dz, dx);
+if (
+!drag.dragged &&
+screenDistance <= ROTATION_DRAG_THRESHOLD
+) {
+return;
+}
 
-let delta = currentPointerAngle - drag.startPointerAngle;
+drag.dragged = true;
 
-if (delta > Math.PI) delta -= Math.PI * 2;
-if (delta < -Math.PI) delta += Math.PI * 2;
+const currentAngle = getRotationPointerAngle(event);
+if (currentAngle === null) return;
+
+const delta = normalizeAngle(
+currentAngle - drag.lastPointerAngle
+);
+
+drag.lastPointerAngle = currentAngle;
+
+if (Math.abs(delta) < 0.0001) return;
+
+// В системе координат Three.js положительный поворот
+// вокруг Y соответствует уменьшению угла в плоскости XZ.
+const newRotation = [
+drag.currentRotation[0],
+drag.currentRotation[1] - delta,
+drag.currentRotation[2],
+];
+
+const accepted = onRotate?.(object.id, newRotation);
+
+if (accepted) {
+drag.currentRotation = [...newRotation];
+lastValidRotation.current = [...newRotation];
+
+groupRef.current.rotation.set(...newRotation);
+}
+}
+
+function handleRotationPointerUp(event, cancelled = false) {
+const drag = rotationDragRef.current;
+
+if (!drag || drag.pointerId !== event.pointerId) return;
+
+event.stopPropagation();
+
+// Если это было короткое нажатие, выбираем ближайшую
+// из двух стрелок и поворачиваем ровно на 15 градусов.
+if (!cancelled && !drag.dragged) {
+const pointerAngle = getRotationPointerAngle(event);
+
+if (pointerAngle !== null) {
+const nearestArrow = ROTATION_ARROWS.reduce(
+(nearest, arrow) => {
+const distance = angularDistance(
+pointerAngle,
+arrow.angle
+);
+
+return distance < nearest.distance
+? { ...arrow, distance }
+: nearest;
+},
+{
+...ROTATION_ARROWS[0],
+distance: Infinity,
+}
+);
 
 const newRotation = [
-object.rotation?.[0] ?? 0,
-drag.startRotation + delta,
-object.rotation?.[2] ?? 0,
+drag.currentRotation[0],
+drag.currentRotation[1] +
+nearestArrow.direction * ROTATION_STEP,
+drag.currentRotation[2],
 ];
 
 const accepted = onRotate?.(object.id, newRotation);
 
 if (accepted) {
 lastValidRotation.current = [...newRotation];
+
+if (groupRef.current) {
+groupRef.current.rotation.set(...newRotation);
+}
+}
 }
 }
 
-function handleRotationPointerUp(event) {
-const drag = rotationDragRef.current;
-
-if (!drag || drag.pointerId !== event.pointerId) return;
-
-event.stopPropagation();
 rotationDragRef.current = null;
 
 endPointerInteraction(drag.target, drag.pointerId);
@@ -568,6 +476,9 @@ const leftAxis = getWorldAxis([-1, 0]);
 const forwardAxis = getWorldAxis([0, 1]);
 const backwardAxis = getWorldAxis([0, -1]);
 
+const rotationRadius =
+Math.max(halfWidth, halfDepth) + 0.55;
+
 return (
 <group
 ref={groupRef}
@@ -580,7 +491,7 @@ onPointerCancel={handlePointerUp}
 onClick={event => {
 event.stopPropagation();
 
-if (!isMoving && !isRotating) {
+if (!isMoving) {
 onSelect?.();
 }
 }}
@@ -596,7 +507,9 @@ productId={object.id}
 isSelected={isSelected}
 />
 
-{isSelected && !isMoving && !isRotating && (
+{/* Кнопки выбранного предмета */}
+
+{isSelected && !isMoving && (
 <Html position={[0, 1.3, 0]} center>
 <div
 style={{
@@ -627,19 +540,6 @@ onStartMoving?.();
 <button
 style={{
 ...actionButtonStyle,
-background: '#315b78',
-}}
-onClick={event => {
-event.stopPropagation();
-onStartRotating?.();
-}}
->
-↻ Повернуть
-</button>
-
-<button
-style={{
-...actionButtonStyle,
 background: '#713b43',
 }}
 onClick={event => {
@@ -653,68 +553,78 @@ onRemove?.();
 </Html>
 )}
 
-{isSelected && isRotating && (
-<>
+{/* Круговое управление вращением */}
+
+{isSelected && isMoving && canRotate && (
+<group>
+{/* Видимая круговая траектория */}
+
+<mesh
+position={[0, 0.06, 0]}
+rotation={[-Math.PI / 2, 0, 0]}
+raycast={() => null}
+>
+<torusGeometry
+args={[rotationRadius, 0.025, 8, 96]}
+/>
+<meshBasicMaterial
+color="#55b9ee"
+transparent
+opacity={0.95}
+/>
+</mesh>
+
+{/* Широкая зона для нажатия и перетаскивания */}
+
 <mesh
 position={[0, 0.06, 0]}
 rotation={[-Math.PI / 2, 0, 0]}
 onPointerDown={handleRotationPointerDown}
 onPointerMove={handleRotationPointerMove}
-onPointerUp={handleRotationPointerUp}
-onPointerCancel={handleRotationPointerUp}
+onPointerUp={event =>
+handleRotationPointerUp(event, false)
+}
+onPointerCancel={event =>
+handleRotationPointerUp(event, true)
+}
 >
 <torusGeometry
-args={[
-Math.max(halfWidth, halfDepth) + 0.55,
-0.025,
-8,
-96,
-]}
+args={[rotationRadius, 0.16, 8, 96]}
 />
 <meshBasicMaterial
-color="#55b9ee"
 transparent
-opacity={0.9}
+opacity={0}
+depthWrite={false}
 />
 </mesh>
 
-<Html position={[0, 1.3, 0]} center>
-<div
-style={{
-display: 'flex',
-alignItems: 'center',
-gap: '9px',
-padding: '9px',
-borderRadius: '14px',
-background: 'rgba(24, 31, 43, 0.94)',
-border: '1px solid rgba(255,255,255,0.13)',
-boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
-touchAction: 'none',
-userSelect: 'none',
-}}
-onPointerDown={event => event.stopPropagation()}
->
-<RotationButton
-direction={-1}
-objectId={object.id}
-objectRotation={object.rotation ?? [0, 0, 0]}
-onRotate={onRotate}
-onRotateStep={onRotateStep}
-onDragStateChange={onDragStateChange}
-/>
+{/* Две стрелки вращения */}
 
-<RotationButton
-direction={1}
-objectId={object.id}
-objectRotation={object.rotation ?? [0, 0, 0]}
-onRotate={onRotate}
-onRotateStep={onRotateStep}
-onDragStateChange={onDragStateChange}
+{ROTATION_ARROWS.map((arrow, index) => {
+const angle = arrow.angle;
+
+// Стрелки показывают направление вращения предмета.
+const arrowRotation =
+arrow.direction === 1
+? Math.PI / 2 - angle
+: angle + Math.PI / 2;
+
+return (
+<RotationArrow
+key={index}
+position={[
+Math.cos(angle) * rotationRadius,
+0.075,
+Math.sin(angle) * rotationRadius,
+]}
+rotation={arrowRotation}
 />
-</div>
-</Html>
-</>
+);
+})}
+</group>
 )}
+
+{/* Четыре существующие стрелки перемещения */}
 
 {isSelected && isMoving && (
 <>
@@ -778,6 +688,44 @@ onEndDrag={handleArrowPointerUp}
 />
 </>
 )}
+</group>
+);
+}
+
+// Стрелка вращения.
+// Её геометрия направлена вдоль локальной оси +X.
+
+function RotationArrow({ position, rotation }) {
+return (
+<group
+position={position}
+rotation={[0, rotation, 0]}
+>
+<mesh
+position={[0.16, 0, 0]}
+rotation={[0, 0, -Math.PI / 2]}
+raycast={() => null}
+>
+<cylinderGeometry args={[0.035, 0.035, 0.38, 12]} />
+<meshStandardMaterial
+color="#8bdcff"
+emissive="#176b9b"
+emissiveIntensity={0.35}
+/>
+</mesh>
+
+<mesh
+position={[0.39, 0, 0]}
+rotation={[0, 0, -Math.PI / 2]}
+raycast={() => null}
+>
+<coneGeometry args={[0.12, 0.22, 4]} />
+<meshStandardMaterial
+color="#8bdcff"
+emissive="#176b9b"
+emissiveIntensity={0.35}
+/>
+</mesh>
 </group>
 );
 }

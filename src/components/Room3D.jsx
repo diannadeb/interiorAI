@@ -4,6 +4,7 @@ import { Suspense, useRef, useCallback } from 'react';
 import RoomModel from './RoomModel';
 import EditableProduct from './EditableProduct';
 import { products } from '../data/products';
+import { getPlacementRules } from '../systems/placementSystem';
 
 function LoadingProduct({ name }) {
 return (
@@ -57,15 +58,13 @@ onClearSelection,
 onMoveObject,
 onStepObject,
 onRotateObject,
-onRotateStep,
 onDimensions,
 onStartMoving,
-onStartRotating,
 onRemoveObject,
 }) {
 const controlsRef = useRef(null);
 
-const handleDragStateChange = useCallback((value) => {
+const handleDragStateChange = useCallback(value => {
 if (controlsRef.current) {
 controlsRef.current.enabled = !value;
 }
@@ -83,10 +82,7 @@ near: 0.1,
 far: 100,
 }}
 onPointerMissed={() => {
-if (
-interactionMode !== 'moving' &&
-interactionMode !== 'rotating'
-) {
+if (interactionMode !== 'moving') {
 onClearSelection?.();
 }
 }}
@@ -125,6 +121,8 @@ item => item.id === object.productId
 
 if (!product?.model3D) return null;
 
+const rules = getPlacementRules(product);
+
 return (
 <Suspense
 key={object.id}
@@ -133,13 +131,10 @@ fallback={<LoadingProduct name={product.name} />}
 <EditableProduct
 object={object}
 product={product}
+canRotate={rules.canRotate}
 isSelected={object.id === selectedObjectId}
 isMoving={
 interactionMode === 'moving' &&
-object.id === selectedObjectId
-}
-isRotating={
-interactionMode === 'rotating' &&
 object.id === selectedObjectId
 }
 onSelect={() => onSelectObject?.(object.id)}
@@ -148,11 +143,9 @@ onStep={(dx, dz) =>
 onStepObject?.(object.id, dx, dz)
 }
 onRotate={onRotateObject}
-onRotateStep={onRotateStep}
 onDimensions={onDimensions}
 onDragStateChange={handleDragStateChange}
 onStartMoving={onStartMoving}
-onStartRotating={onStartRotating}
 onRemove={onRemoveObject}
 />
 </Suspense>
