@@ -1,8 +1,8 @@
 export const ROOM_MATERIALS = {
 floor: {
 // Позже замени null на '/textures/название-файла.jpg'
-texture: null,
-repeat: [4, 4],
+texture: '/textures/woodFloor.jpg',
+repeat: [1,1],
 color: '#b9a58c',
 roughness: 0.85,
 metalness: 0,
