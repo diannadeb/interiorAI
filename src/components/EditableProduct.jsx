@@ -6,23 +6,6 @@ import ProductModel from './ProductModel';
 
 const floorPlane = new Plane(new Vector3(0, 1, 0), 0);
 
-const arrowButtonStyle = {
-width: '62px',
-height: '54px',
-display: 'flex',
-flexDirection: 'column',
-alignItems: 'center',
-justifyContent: 'center',
-gap: '1px',
-border: '1px solid rgba(255,255,255,0.16)',
-borderRadius: '13px',
-background: 'linear-gradient(145deg, #414b5e, #293241)',
-color: '#ffffff',
-cursor: 'pointer',
-boxShadow: '0 3px 8px rgba(0,0,0,0.25)',
-touchAction: 'none',
-};
-
 const actionButtonStyle = {
 border: '1px solid rgba(255,255,255,0.13)',
 borderRadius: '10px',
@@ -35,17 +18,66 @@ cursor: 'pointer',
 whiteSpace: 'nowrap',
 };
 
-const arrowSymbolStyle = {
-fontSize: '23px',
-lineHeight: '22px',
-fontWeight: '700',
-};
+function MoveArrow({ position, rotation = 0, onStep, onDragStateChange }) {
+function handlePointerDown(event) {
+event.stopPropagation();
+onDragStateChange?.(true);
+}
 
-const axisLabelStyle = {
-fontSize: '10px',
-lineHeight: '12px',
-color: '#cbd5e1',
-};
+function handlePointerUp(event) {
+event.stopPropagation();
+onDragStateChange?.(false);
+}
+
+function handleClick(event) {
+event.stopPropagation();
+onStep?.();
+}
+
+return (
+<group
+position={position}
+rotation={[0, rotation, 0]}
+onPointerDown={handlePointerDown}
+onPointerUp={handlePointerUp}
+onPointerCancel={handlePointerUp}
+onClick={handleClick}
+>
+<mesh
+rotation={[0, 0, -Math.PI / 2]}
+position={[0.16, 0, 0]}
+>
+<cylinderGeometry args={[0.035, 0.035, 0.38, 12]} />
+<meshStandardMaterial
+color="#55b9ee"
+emissive="#176b9b"
+emissiveIntensity={0.35}
+/>
+</mesh>
+
+<mesh
+rotation={[0, 0, -Math.PI / 2]}
+position={[0.39, 0, 0]}
+>
+<coneGeometry args={[0.12, 0.22, 4]} />
+<meshStandardMaterial
+color="#55b9ee"
+emissive="#176b9b"
+emissiveIntensity={0.35}
+/>
+</mesh>
+
+<mesh position={[0.2, -0.015, 0]}>
+<boxGeometry args={[0.55, 0.035, 0.13]} />
+<meshBasicMaterial
+transparent
+opacity={0}
+depthWrite={false}
+/>
+</mesh>
+</group>
+);
+}
 
 export default function EditableProduct({
 object,
@@ -115,6 +147,7 @@ target: event.target,
 };
 
 event.target.setPointerCapture?.(event.pointerId);
+
 gl.domElement.style.touchAction = 'none';
 onDragStateChange?.(true);
 }
@@ -160,13 +193,9 @@ dragRef.current.pointerId
 );
 
 dragRef.current = null;
+
 gl.domElement.style.touchAction = '';
 onDragStateChange?.(false);
-}
-
-function handleArrowClick(event, dx, dz) {
-event.stopPropagation();
-onStep?.(dx, dz);
 }
 
 return (
@@ -241,106 +270,34 @@ onRemove?.();
 )}
 
 {isSelected && isMoving && (
-<Html position={[0, 1.3, 0]} center>
-<div
-style={{
-display: 'flex',
-flexDirection: 'column',
-alignItems: 'center',
-gap: '7px',
-padding: '10px',
-borderRadius: '17px',
-border: '1px solid rgba(255,255,255,0.12)',
-background: 'rgba(24, 31, 43, 0.94)',
-boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
-backdropFilter: 'blur(8px)',
-touchAction: 'none',
-userSelect: 'none',
-}}
->
-<div
-style={{
-color: '#f1f5f9',
-fontSize: '11px',
-fontWeight: '600',
-}}
->
-ПЕРЕМЕЩЕНИЕ
-</div>
+<>
+<MoveArrow
+position={[1.15, 0.045, 0]}
+onStep={() => onStep?.(1, 0)}
+onDragStateChange={onDragStateChange}
+/>
 
-<div
-style={{
-display: 'grid',
-gridTemplateColumns: 'repeat(3, 62px)',
-gridTemplateRows: 'repeat(3, 54px)',
-gap: '5px',
-}}
->
-<div />
+<MoveArrow
+position={[-1.15, 0.045, 0]}
+rotation={Math.PI}
+onStep={() => onStep?.(-1, 0)}
+onDragStateChange={onDragStateChange}
+/>
 
-<button
-style={arrowButtonStyle}
-title="Z−"
-onPointerDown={event => event.stopPropagation()}
-onClick={event => handleArrowClick(event, 0, -1)}
->
-<span style={arrowSymbolStyle}>↑</span>
-<span style={axisLabelStyle}>Z−</span>
-</button>
+<MoveArrow
+position={[0, 0.045, 1.15]}
+rotation={-Math.PI / 2}
+onStep={() => onStep?.(0, 1)}
+onDragStateChange={onDragStateChange}
+/>
 
-<div />
-
-<button
-style={arrowButtonStyle}
-title="X−"
-onPointerDown={event => event.stopPropagation()}
-onClick={event => handleArrowClick(event, -1, 0)}
->
-<span style={arrowSymbolStyle}>←</span>
-<span style={axisLabelStyle}>X−</span>
-</button>
-
-<div
-style={{
-display: 'flex',
-alignItems: 'center',
-justifyContent: 'center',
-borderRadius: '13px',
-background: 'rgba(255,255,255,0.07)',
-color: '#cbd5e1',
-fontSize: '10px',
-fontWeight: '600',
-}}
->
-25 см
-</div>
-
-<button
-style={arrowButtonStyle}
-title="X+"
-onPointerDown={event => event.stopPropagation()}
-onClick={event => handleArrowClick(event, 1, 0)}
->
-<span style={arrowSymbolStyle}>→</span>
-<span style={axisLabelStyle}>X+</span>
-</button>
-
-<div />
-
-<button
-style={arrowButtonStyle}
-title="Z+"
-onPointerDown={event => event.stopPropagation()}
-onClick={event => handleArrowClick(event, 0, 1)}
->
-<span style={arrowSymbolStyle}>↓</span>
-<span style={axisLabelStyle}>Z+</span>
-</button>
-
-<div />
-</div>
-</div>
-</Html>
+<MoveArrow
+position={[0, 0.045, -1.15]}
+rotation={Math.PI / 2}
+onStep={() => onStep?.(0, -1)}
+onDragStateChange={onDragStateChange}
+/>
+</>
 )}
 </group>
 );

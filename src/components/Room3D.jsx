@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
-import { Suspense, useState } from 'react';
+import { Suspense, useRef, useCallback } from 'react';
 import RoomModel from './RoomModel';
 import EditableProduct from './EditableProduct';
 import { products } from '../data/products';
@@ -59,16 +59,16 @@ onStepObject,
 onDimensions,
 onStartMoving,
 onRemoveObject,
-onDragStateChange,
 }) {
-const [isDraggingObject, setIsDraggingObject] = useState(false);
+const controlsRef = useRef(null);
+
+const handleDragStateChange = useCallback((value) => {
+if (controlsRef.current) {
+controlsRef.current.enabled = !value;
+}
+}, []);
 
 const modelType = room?.model ?? 'basic-room';
-
-function handleDragStateChange(value) {
-setIsDraggingObject(value);
-onDragStateChange?.(value);
-}
 
 return (
 <Canvas
@@ -105,13 +105,6 @@ intensity={0.45}
 
 {modelType === 'basic-room' && <RoomModel room={room} />}
 
-{interactionMode === 'moving' && (
-<gridHelper
-args={[8, 32, '#777777', '#bbbbbb']}
-position={[0, 0.025, 0]}
-/>
-)}
-
 {objects.map(object => {
 const product = products.find(
 item => item.id === object.productId
@@ -145,8 +138,9 @@ onRemove={onRemoveObject}
 })}
 
 <OrbitControls
+ref={controlsRef}
 makeDefault
-enabled={!isDraggingObject}
+enabled
 enablePan={false}
 enableZoom
 enableRotate
