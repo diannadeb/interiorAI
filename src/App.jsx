@@ -417,11 +417,18 @@ supportSurfaceId: null,
 // 1. Перемещение предмета, который стоит на полу
 // или на другой мебели.
 // ------------------------------------------------
+const hasAttachedObjects = objects.some(
+object => object.supportObjectId === objectId
+);
 
 if (
-currentObject.supportSurface === 'floor' ||
-currentObject.supportSurface === 'furniture'
+currentObject.supportSurface === 'furniture' ||
+(
+currentObject.supportSurface === 'floor' &&
+!hasAttachedObjects
+)
 ) {
+
 // Сначала пробуем поставить предмет на мебель.
 const furnitureTarget = findFurnitureTarget();
 
