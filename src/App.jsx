@@ -1,18 +1,24 @@
 import { useState, useCallback, useMemo } from 'react';
 import './App.css';
+
 import Room3D from './components/Room3D';
 import { getRooms } from './store/roomStore';
 import { products } from './data/products';
 import { categories } from './data/categories';
+
 import {
 getPlacementRules,
-canPlaceOnSurface,
 canFitObjectOnFloor,
+canFitObjectOnFurnitureSurface,
+findFurniturePlacement,
+findFloorPlacement,
+getObjectDimensions,
 objectsCollide,
 } from './systems/placementSystem';
 
 function App() {
 const [search, setSearch] = useState('');
+
 const [rooms, setRooms] = useState(() =>
 getRooms().map(room => ({
 ...room,
@@ -60,9 +66,8 @@ return {
 }, []);
 
 const filteredProducts = products.filter(product => {
-const categoryName = categories.find(
-category => category.id === product.category
-)?.name ?? '';
+const categoryName =
+categories.find(category => category.id === product.category)?.name ?? '';
 
 const query = search.toLowerCase();
 
@@ -99,36 +104,55 @@ setInteractionMode('view');
 }
 
 function addProduct(product) {
+if (!currentRoom || !product.model3D) return;
+
 const rules = getPlacementRules(product);
-const defaultSurface = rules.allowedSurfaces[0] ?? null;
 
-if (
-!defaultSurface ||
-!canPlaceOnSurface(product, defaultSurface)
-) {
-return;
-}
+const dimensions = getObjectDimensions(product);
 
-const column = objects.length % 3;
-const row = Math.floor(objects.length / 3);
+if (!dimensions) return;
 
 const newId =
 globalThis.crypto?.randomUUID?.() ??
 `object-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+let placement = null;
+
+if (rules.allowedSurfaces.includes('furniture')) {
+placement = findFurniturePlacement(
+product,
+dimensions,
+objects,
+objectDimensions,
+products
+);
+}
+
+if (!placement && rules.allowedSurfaces.includes('floor')) {
+placement = findFloorPlacement(
+currentRoom,
+dimensions,
+objects,
+objectDimensions
+);
+}
+
+if (!placement) return;
+
 const newObject = {
 id: newId,
 productId: product.id,
-position: [(column - 1) * 1.5, 0, row * 1.5],
-rotation: [0, 0, 0],
-supportSurface: defaultSurface,
+position: placement.position,
+rotation: placement.rotation,
+supportSurface: placement.supportSurface,
+supportObjectId: placement.supportObjectId,
+supportSurfaceId: placement.supportSurfaceId,
 };
 
 updateCurrentRoom(previous => [...previous, newObject]);
 }
 
-// Начало единого режима редактирования.
-// Сохраняем и положение, и вращение предмета.
+// Сохраняем исходное положение стола и всех предметов на нём.
 function startMoving() {
 const selectedObject = objects.find(
 object => object.id === selectedObjectId
@@ -136,9 +160,18 @@ object => object.id === selectedObjectId
 
 if (!selectedObject) return;
 
+const attachedObjects = objects
+.filter(object => object.supportObjectId === selectedObjectId)
+.map(object => ({
+id: object.id,
+position: [...object.position],
+rotation: [...(object.rotation ?? [0, 0, 0])],
+}));
+
 setEditStart({
 position: [...selectedObject.position],
 rotation: [...(selectedObject.rotation ?? [0, 0, 0])],
+attachedObjects,
 });
 
 setInteractionMode('moving');
@@ -149,31 +182,52 @@ setEditStart(null);
 setInteractionMode('selected');
 }
 
+// Отмена восстанавливает и выбранный предмет, и его содержимое.
 function cancelMoving() {
 if (!selectedObjectId || !editStart) return;
 
 updateCurrentRoom(previous =>
-previous.map(object =>
-object.id === selectedObjectId
-? {
+previous.map(object => {
+if (object.id === selectedObjectId) {
+return {
 ...object,
 position: [...editStart.position],
 rotation: [...editStart.rotation],
+};
 }
-: object
-)
+
+const savedChild = editStart.attachedObjects?.find(
+child => child.id === object.id
+);
+
+if (savedChild) {
+return {
+...object,
+position: [...savedChild.position],
+rotation: [...savedChild.rotation],
+};
+}
+
+return object;
+})
 );
 
 setEditStart(null);
 setInteractionMode('selected');
 }
 
+// Перемещение стола автоматически перемещает все предметы на нём.
 function moveObject(objectId, newPosition) {
 const currentObject = objects.find(
 object => object.id === objectId
 );
 
 if (!currentObject || !currentRoom) return false;
+
+// Предмет на столе пока нельзя перемещать отдельно.
+if (currentObject.supportSurface === 'furniture') {
+return false;
+}
 
 const product = products.find(
 item => item.id === currentObject.productId
@@ -192,7 +246,6 @@ if (!rules.canMoveVertically) {
 safePosition[1] = currentObject.position[1];
 }
 
-if (currentObject.supportSurface === 'floor') {
 if (
 !canFitObjectOnFloor(
 currentRoom,
@@ -203,16 +256,11 @@ currentObject.rotation
 ) {
 return false;
 }
-}
 
+// Проверяем столкновения самого стола с другими предметами на полу.
 for (const otherObject of objects) {
 if (otherObject.id === objectId) continue;
-
-if (
-otherObject.supportSurface !== currentObject.supportSurface
-) {
-continue;
-}
+if (otherObject.supportSurface !== 'floor') continue;
 
 const otherDimensions = objectDimensions[otherObject.id];
 
@@ -232,12 +280,100 @@ return false;
 }
 }
 
-updateCurrentRoom(previous =>
-previous.map(object =>
-object.id === objectId
-? { ...object, position: safePosition }
-: object
+const deltaX = safePosition[0] - currentObject.position[0];
+const deltaY = safePosition[1] - currentObject.position[1];
+const deltaZ = safePosition[2] - currentObject.position[2];
+
+const attachedObjects = objects.filter(
+object => object.supportObjectId === objectId
+);
+
+const movedChildren = [];
+
+const movedTable = {
+...currentObject,
+position: safePosition,
+};
+
+// Проверяем, что каждый предмет остаётся на поверхности стола.
+for (const child of attachedObjects) {
+const childDimensions = objectDimensions[child.id];
+
+if (!childDimensions) return false;
+
+const childProduct = products.find(
+item => item.id === child.productId
+);
+
+const surface = product.surfaces?.find(
+item => item.id === child.supportSurfaceId
+);
+
+if (!surface || !childProduct) return false;
+
+const childPosition = [
+child.position[0] + deltaX,
+child.position[1] + deltaY,
+child.position[2] + deltaZ,
+];
+
+if (
+!canFitObjectOnFurnitureSurface(
+childPosition,
+childDimensions,
+child.rotation,
+movedTable,
+dimensions,
+surface
 )
+) {
+return false;
+}
+
+movedChildren.push({
+...child,
+position: childPosition,
+});
+}
+
+// Проверяем предметы на столе между собой.
+for (let i = 0; i < movedChildren.length; i++) {
+for (let j = i + 1; j < movedChildren.length; j++) {
+const first = movedChildren[i];
+const second = movedChildren[j];
+
+if (
+objectsCollide(
+first.position,
+objectDimensions[first.id],
+first.rotation,
+second.position,
+objectDimensions[second.id],
+second.rotation
+)
+) {
+return false;
+}
+}
+}
+
+updateCurrentRoom(previous =>
+previous.map(object => {
+if (object.id === objectId) {
+return {
+...object,
+position: safePosition,
+};
+}
+
+const movedChild = movedChildren.find(
+child => child.id === object.id
+);
+
+if (movedChild) return movedChild;
+
+return object;
+})
 );
 
 return true;
@@ -261,6 +397,8 @@ currentObject.position[2] + dz * step,
 moveObject(objectId, newPosition);
 }
 
+// Вращение стола одновременно вращает предметы вокруг него.
+// Вращение отдельного предмета на столе остаётся независимым.
 function rotateObject(objectId, newRotation) {
 const currentObject = objects.find(
 object => object.id === objectId
@@ -292,6 +430,7 @@ return false;
 
 const safeRotation = [...newRotation];
 
+// Проверка положения предмета на полу.
 if (currentObject.supportSurface === 'floor') {
 if (
 !canFitObjectOnFloor(
@@ -305,11 +444,54 @@ return false;
 }
 }
 
+// Проверка независимого вращения предмета на столе.
+if (currentObject.supportSurface === 'furniture') {
+const tableObject = objects.find(
+object => object.id === currentObject.supportObjectId
+);
+
+const tableProduct = tableObject
+? products.find(item => item.id === tableObject.productId)
+: null;
+
+const tableDimensions = tableObject
+? objectDimensions[tableObject.id]
+: null;
+
+const surface = tableProduct?.surfaces?.find(
+item => item.id === currentObject.supportSurfaceId
+);
+
+if (
+!tableObject ||
+!tableDimensions ||
+!surface ||
+!canFitObjectOnFurnitureSurface(
+currentObject.position,
+dimensions,
+safeRotation,
+tableObject,
+tableDimensions,
+surface
+)
+) {
+return false;
+}
+}
+
+// Проверка столкновений с соседними предметами.
 for (const otherObject of objects) {
 if (otherObject.id === objectId) continue;
 
 if (
 otherObject.supportSurface !== currentObject.supportSurface
+) {
+continue;
+}
+
+if (
+currentObject.supportSurface === 'furniture' &&
+otherObject.supportObjectId !== currentObject.supportObjectId
 ) {
 continue;
 }
@@ -332,12 +514,121 @@ return false;
 }
 }
 
-updateCurrentRoom(previous =>
-previous.map(object =>
-object.id === objectId
-? { ...object, rotation: safeRotation }
-: object
+const attachedObjects = objects.filter(
+object => object.supportObjectId === objectId
+);
+
+const movedChildren = [];
+
+// Если вращаем стол, рассчитываем новые позиции его предметов.
+if (attachedObjects.length > 0) {
+const oldAngle = currentObject.rotation?.[1] ?? 0;
+const newAngle = safeRotation[1] ?? 0;
+const deltaAngle = newAngle - oldAngle;
+
+const cos = Math.cos(deltaAngle);
+const sin = Math.sin(deltaAngle);
+
+const rotatedTable = {
+...currentObject,
+rotation: safeRotation,
+};
+
+for (const child of attachedObjects) {
+const childDimensions = objectDimensions[child.id];
+
+if (!childDimensions) return false;
+
+const childProduct = products.find(
+item => item.id === child.productId
+);
+
+const surface = product.surfaces?.find(
+item => item.id === child.supportSurfaceId
+);
+
+if (!surface || !childProduct) return false;
+
+// Считаем положение предмета относительно центра стола.
+const dx = child.position[0] - currentObject.position[0];
+const dz = child.position[2] - currentObject.position[2];
+
+// Поворачиваем относительный вектор.
+const rotatedX = dx * cos + dz * sin;
+const rotatedZ = -dx * sin + dz * cos;
+
+const childPosition = [
+currentObject.position[0] + rotatedX,
+child.position[1],
+currentObject.position[2] + rotatedZ,
+];
+
+// Сам предмет также поворачивается вместе со столом.
+const childRotation = [
+child.rotation[0],
+child.rotation[1] + deltaAngle,
+child.rotation[2],
+];
+
+if (
+!canFitObjectOnFurnitureSurface(
+childPosition,
+childDimensions,
+childRotation,
+rotatedTable,
+dimensions,
+surface
 )
+) {
+return false;
+}
+
+movedChildren.push({
+...child,
+position: childPosition,
+rotation: childRotation,
+});
+}
+
+// Проверяем, что после поворота предметы не пересекаются.
+for (let i = 0; i < movedChildren.length; i++) {
+for (let j = i + 1; j < movedChildren.length; j++) {
+const first = movedChildren[i];
+const second = movedChildren[j];
+
+if (
+objectsCollide(
+first.position,
+objectDimensions[first.id],
+first.rotation,
+second.position,
+objectDimensions[second.id],
+second.rotation
+)
+) {
+return false;
+}
+}
+}
+}
+
+updateCurrentRoom(previous =>
+previous.map(object => {
+if (object.id === objectId) {
+return {
+...object,
+rotation: safeRotation,
+};
+}
+
+const movedChild = movedChildren.find(
+child => child.id === object.id
+);
+
+if (movedChild) return movedChild;
+
+return object;
+})
 );
 
 return true;
@@ -346,13 +637,24 @@ return true;
 function removeSelectedObject() {
 if (!selectedObjectId) return;
 
+const removedIds = new Set([
+selectedObjectId,
+...objects
+.filter(object => object.supportObjectId === selectedObjectId)
+.map(object => object.id),
+]);
+
 updateCurrentRoom(previous =>
-previous.filter(object => object.id !== selectedObjectId)
+previous.filter(object => !removedIds.has(object.id))
 );
 
 setObjectDimensions(previous => {
 const updated = { ...previous };
-delete updated[selectedObjectId];
+
+removedIds.forEach(id => {
+delete updated[id];
+});
+
 return updated;
 });
 
@@ -428,7 +730,15 @@ onChange={event => setSearch(event.target.value)}
 </span>
 </div>
 
-<button onClick={() => addProduct(product)}>
+<button
+onClick={() => addProduct(product)}
+disabled={!product.model3D}
+title={
+!product.model3D
+? 'Для этого товара ещё нет 3D-модели'
+: 'Добавить в комнату'
+}
+>
 +
 </button>
 </div>
@@ -541,7 +851,7 @@ onRemoveObject={removeSelectedObject}
 </div>
 
 <input
-placeholder="Например: уютная напольная лампа..."
+placeholder="Например: уютная настольная лампа..."
 onChange={event => setSearch(event.target.value)}
 />
 </div>
@@ -552,4 +862,3 @@ onChange={event => setSearch(event.target.value)}
 }
 
 export default App;
-
