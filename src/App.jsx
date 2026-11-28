@@ -224,21 +224,247 @@ object => object.id === objectId
 
 if (!currentObject || !currentRoom) return false;
 
-// Предмет на столе пока нельзя перемещать отдельно.
-if (currentObject.supportSurface === 'furniture') {
-return false;
-}
-
 const product = products.find(
 item => item.id === currentObject.productId
 );
 
-if (!product) return false;
-
-const rules = getPlacementRules(product);
 const dimensions = objectDimensions[objectId];
 
-if (!dimensions) return false;
+if (!product || !dimensions) return false;
+
+const rules = getPlacementRules(product);
+const rotation = currentObject.rotation ?? [0, 0, 0];
+
+const x = newPosition[0];
+const z = newPosition[2];
+
+// Высота, при которой предмет касается пола.
+const floorY =
+-((dimensions.centerY ?? 0) - dimensions.height / 2);
+
+// Проверка столкновений с другими предметами на полу.
+function hasFloorCollision(position) {
+return objects.some(otherObject => {
+if (otherObject.id === objectId) return false;
+if (otherObject.supportSurface !== 'floor') return false;
+
+const otherDimensions = objectDimensions[otherObject.id];
+if (!otherDimensions) return false;
+
+return objectsCollide(
+position,
+dimensions,
+rotation,
+otherObject.position,
+otherDimensions,
+otherObject.rotation
+);
+});
+}
+
+// Проверка столкновений с предметами на конкретном столе.
+function hasFurnitureCollision(position, tableId) {
+return objects.some(otherObject => {
+if (otherObject.id === objectId) return false;
+
+if (
+otherObject.supportSurface !== 'furniture' ||
+otherObject.supportObjectId !== tableId
+) {
+return false;
+}
+
+const otherDimensions = objectDimensions[otherObject.id];
+if (!otherDimensions) return false;
+
+return objectsCollide(
+position,
+dimensions,
+rotation,
+otherObject.position,
+otherDimensions,
+otherObject.rotation
+);
+});
+}
+
+// Ищем столешницу, на которую можно поставить предмет.
+function findFurnitureTarget() {
+if (!rules.allowedSurfaces.includes('furniture')) {
+return null;
+}
+
+const candidates = objects
+.filter(object => object.id !== objectId)
+.map(tableObject => {
+const tableProduct = products.find(
+item => item.id === tableObject.productId
+);
+
+const tableDimensions = objectDimensions[tableObject.id];
+
+if (!tableProduct?.surfaces || !tableDimensions) {
+return null;
+}
+
+return {
+tableObject,
+tableProduct,
+tableDimensions,
+};
+})
+.filter(Boolean)
+.sort((a, b) => {
+const distanceA =
+(a.tableObject.position[0] - x) ** 2 +
+(a.tableObject.position[2] - z) ** 2;
+
+const distanceB =
+(b.tableObject.position[0] - x) ** 2 +
+(b.tableObject.position[2] - z) ** 2;
+
+return distanceA - distanceB;
+});
+
+for (const candidate of candidates) {
+const {
+tableObject,
+tableProduct,
+tableDimensions,
+} = candidate;
+
+for (const surface of tableProduct.surfaces) {
+if (surface.type !== 'horizontal') continue;
+
+if (!surface.accepts?.includes(product.category)) {
+continue;
+}
+
+const topY =
+tableObject.position[1] +
+tableDimensions.centerY +
+tableDimensions.height / 2;
+
+const position = [
+x,
+topY -
+((dimensions.centerY ?? 0) -
+dimensions.height / 2),
+z,
+];
+
+if (
+!canFitObjectOnFurnitureSurface(
+position,
+dimensions,
+rotation,
+tableObject,
+tableDimensions,
+surface
+)
+) {
+continue;
+}
+
+if (hasFurnitureCollision(position, tableObject.id)) {
+continue;
+}
+
+return {
+position,
+supportSurface: 'furniture',
+supportObjectId: tableObject.id,
+supportSurfaceId: surface.id,
+};
+}
+}
+
+return null;
+}
+
+// Ищем место на полу.
+function findFloorTarget() {
+if (!rules.allowedSurfaces.includes('floor')) {
+return null;
+}
+
+const position = [x, floorY, z];
+
+if (
+!canFitObjectOnFloor(
+currentRoom,
+position,
+dimensions,
+rotation
+)
+) {
+return null;
+}
+
+if (hasFloorCollision(position)) {
+return null;
+}
+
+return {
+position,
+supportSurface: 'floor',
+supportObjectId: null,
+supportSurfaceId: null,
+};
+}
+
+// ------------------------------------------------
+// 1. Перемещение предмета, который стоит на полу
+// или на другой мебели.
+// ------------------------------------------------
+
+if (
+currentObject.supportSurface === 'floor' ||
+currentObject.supportSurface === 'furniture'
+) {
+// Сначала пробуем поставить предмет на мебель.
+const furnitureTarget = findFurnitureTarget();
+
+if (furnitureTarget) {
+updateCurrentRoom(previous =>
+previous.map(object =>
+object.id === objectId
+? {
+...object,
+...furnitureTarget,
+}
+: object
+)
+);
+
+return true;
+}
+
+// Если мебель не подходит, пробуем пол.
+const floorTarget = findFloorTarget();
+
+if (floorTarget) {
+updateCurrentRoom(previous =>
+previous.map(object =>
+object.id === objectId
+? {
+...object,
+...floorTarget,
+}
+: object
+)
+);
+
+return true;
+}
+
+return false;
+}
+
+// ------------------------------------------------
+// 2. Перемещение стола и других предметов,
+// которые сами стоят на полу.
+// ------------------------------------------------
 
 const safePosition = [...newPosition];
 
@@ -251,39 +477,21 @@ if (
 currentRoom,
 safePosition,
 dimensions,
-currentObject.rotation
+rotation
 )
 ) {
 return false;
 }
 
-// Проверяем столкновения самого стола с другими предметами на полу.
-for (const otherObject of objects) {
-if (otherObject.id === objectId) continue;
-if (otherObject.supportSurface !== 'floor') continue;
-
-const otherDimensions = objectDimensions[otherObject.id];
-
-if (!otherDimensions) continue;
-
-if (
-objectsCollide(
-safePosition,
-dimensions,
-currentObject.rotation,
-otherObject.position,
-otherDimensions,
-otherObject.rotation
-)
-) {
+if (hasFloorCollision(safePosition)) {
 return false;
-}
 }
 
 const deltaX = safePosition[0] - currentObject.position[0];
 const deltaY = safePosition[1] - currentObject.position[1];
 const deltaZ = safePosition[2] - currentObject.position[2];
 
+// Все предметы, привязанные к перемещаемому столу.
 const attachedObjects = objects.filter(
 object => object.supportObjectId === objectId
 );
@@ -295,21 +503,16 @@ const movedTable = {
 position: safePosition,
 };
 
-// Проверяем, что каждый предмет остаётся на поверхности стола.
 for (const child of attachedObjects) {
 const childDimensions = objectDimensions[child.id];
 
 if (!childDimensions) return false;
 
-const childProduct = products.find(
-item => item.id === child.productId
-);
-
 const surface = product.surfaces?.find(
 item => item.id === child.supportSurfaceId
 );
 
-if (!surface || !childProduct) return false;
+if (!surface) return false;
 
 const childPosition = [
 child.position[0] + deltaX,
@@ -336,7 +539,7 @@ position: childPosition,
 });
 }
 
-// Проверяем предметы на столе между собой.
+// Проверяем столкновения между предметами на столе.
 for (let i = 0; i < movedChildren.length; i++) {
 for (let j = i + 1; j < movedChildren.length; j++) {
 const first = movedChildren[i];
@@ -357,6 +560,7 @@ return false;
 }
 }
 
+// Стол и его предметы обновляются одним изменением состояния.
 updateCurrentRoom(previous =>
 previous.map(object => {
 if (object.id === objectId) {
@@ -370,14 +574,13 @@ const movedChild = movedChildren.find(
 child => child.id === object.id
 );
 
-if (movedChild) return movedChild;
-
-return object;
+return movedChild ?? object;
 })
 );
 
 return true;
 }
+
 
 function stepObject(objectId, dx, dz) {
 const currentObject = objects.find(

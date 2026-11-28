@@ -1,13 +1,12 @@
 import { Canvas } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
-import { Suspense, useRef, useCallback } from 'react';
+import { Suspense, useRef } from 'react';
 
 import RoomModel from './RoomModel';
 import EditableProduct from './EditableProduct';
 
 import { products } from '../data/products';
 import { getPlacementRules } from '../systems/placementSystem';
-
 
 function LoadingProduct({ name }) {
 return (
@@ -26,14 +25,6 @@ whiteSpace: 'nowrap',
 boxShadow: '0 6px 22px rgba(0,0,0,0.25)',
 }}
 >
-<style>
-{`
-@keyframes interiorSpinner {
-to { transform: rotate(360deg); }
-}
-`}
-</style>
-
 <div
 style={{
 width: '17px',
@@ -51,7 +42,6 @@ animation: 'interiorSpinner 0.8s linear infinite',
 );
 }
 
-
 export default function Room3D({
 room,
 objects = [],
@@ -68,11 +58,11 @@ onRemoveObject,
 }) {
 const controlsRef = useRef(null);
 
-const handleDragStateChange = useCallback(value => {
+function handleDragStateChange(value) {
 if (controlsRef.current) {
 controlsRef.current.enabled = !value;
 }
-}, []);
+}
 
 const modelType = room?.model ?? 'basic-room';
 
@@ -94,7 +84,6 @@ onClearSelection?.();
 >
 <color attach="background" args={['#e8e7e3']} />
 
-{/* Общее освещение */}
 <ambientLight intensity={0.6} />
 
 <hemisphereLight
@@ -103,7 +92,6 @@ groundColor="#b9ad9b"
 intensity={0.79}
 />
 
-{/* Основной свет */}
 <directionalLight
 position={[-1.3, 15, -5]}
 intensity={0.89}
@@ -117,7 +105,6 @@ shadow-camera-bottom={-9}
 shadow-bias={-0.0001}
 />
 
-{/* Дополнительный мягкий свет */}
 <directionalLight
 position={[5, 5, 5]}
 intensity={0.55}
@@ -192,4 +179,3 @@ enableDamping
 </Canvas>
 );
 }
-

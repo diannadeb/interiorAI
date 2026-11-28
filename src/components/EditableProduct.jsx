@@ -54,6 +54,7 @@ isMoving,
 onSelect,
 onMove,
 onStep,
+registerObjectRef,
 onRotate,
 onDimensions,
 onDragStateChange,
@@ -61,6 +62,10 @@ onStartMoving,
 onRemove,
 }) {
 const groupRef = useRef();
+const setGroupRef = useCallback(node => {
+groupRef.current = node;
+registerObjectRef?.(object.id, node);
+}, [object.id, registerObjectRef]);
 const dragRef = useRef(null);
 const arrowDragRef = useRef(null);
 const rotationDragRef = useRef(null);
@@ -155,7 +160,14 @@ new Vector3()
 }
 
 function getFloorPoint(event) {
-return getPlanePoint(event, 0);
+const surfaceHeight =
+object.supportSurface === 'furniture'
+? object.position[1] +
+(modelDimensions?.centerY ?? 0) -
+(modelDimensions?.height ?? 0) / 2
+: 0;
+
+return getPlanePoint(event, surfaceHeight);
 }
 
 function beginPointerInteraction(event) {
@@ -180,12 +192,21 @@ event.stopPropagation();
 const floorPoint = getFloorPoint(event);
 if (!floorPoint) return;
 
+const planeHeight =
+object.supportSurface === 'furniture'
+? object.position[1] +
+(modelDimensions?.centerY ?? 0) -
+(modelDimensions?.height ?? 0) / 2
+: 0;
+
 dragRef.current = {
 pointerId: event.pointerId,
 offsetX: groupRef.current.position.x - floorPoint.x,
 offsetZ: groupRef.current.position.z - floorPoint.z,
+planeHeight,
 target: event.target,
 };
+
 
 beginPointerInteraction(event);
 }
@@ -202,7 +223,10 @@ return;
 
 event.stopPropagation();
 
-const floorPoint = getFloorPoint(event);
+const floorPoint = getPlanePoint(
+event,
+dragRef.current.planeHeight
+);
 if (!floorPoint) return;
 
 const newPosition = [
@@ -249,10 +273,17 @@ event.stopPropagation();
 
 const floorPoint = getFloorPoint(event);
 if (!floorPoint) return;
+const planeHeight =
+object.supportSurface === 'furniture'
+? object.position[1] +
+(modelDimensions?.centerY ?? 0) -
+(modelDimensions?.height ?? 0) / 2
+: 0;
 
 arrowDragRef.current = {
 pointerId: event.pointerId,
 axis,
+planeHeight,
 startPointerX: floorPoint.x,
 startPointerZ: floorPoint.z,
 startPosition: [...groupRef.current.position.toArray()],
@@ -276,7 +307,10 @@ return;
 
 event.stopPropagation();
 
-const floorPoint = getFloorPoint(event);
+const floorPoint = getPlanePoint(
+event,
+drag.planeHeight
+);
 if (!floorPoint) return;
 
 const [axisX, axisZ] = drag.axis;
@@ -481,7 +515,7 @@ Math.max(halfWidth, halfDepth) + 0.55;
 
 return (
 <group
-ref={groupRef}
+ref={setGroupRef}
 position={object.position}
 rotation={object.rotation}
 onPointerDown={handlePointerDown}
