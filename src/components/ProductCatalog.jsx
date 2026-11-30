@@ -78,30 +78,36 @@ onChange={(event) => onSearchChange(event.target.value)}
 
 <div className="catalog-categories">
 <button
-className={
-selectedCategory === 'all'
-? 'category-button active'
-: 'category-button'
-}
+className={`category-button ${selectedCategory === 'all' ? 'active' : ''}`}
 onClick={() => handleCategoryChange('all')}
 >
-Все
+<span className="category-icon">⌂</span>
+<span>Всё</span>
 </button>
 
-{categories.map((category) => (
+{categories.map((category) => {
+const icons = {
+furniture: '🪑',
+decor: '🪴',
+lighting: '💡',
+textiles: '🧶',
+};
+
+return (
 <button
 key={category.id}
-className={
-selectedCategory === category.id
-? 'category-button active'
-: 'category-button'
-}
+className={`category-button ${selectedCategory === category.id ? 'active' : ''}`}
 onClick={() => handleCategoryChange(category.id)}
 >
-{category.name}
+<span className="category-icon">
+{icons[category.id] || '•'}
+</span>
+<span>{category.name}</span>
 </button>
-))}
+);
+})}
 </div>
+
 
 {currentCategory && (
 <div className="catalog-subcategories">
