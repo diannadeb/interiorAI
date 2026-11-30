@@ -81,31 +81,18 @@ onChange={(event) => onSearchChange(event.target.value)}
 className={`category-button ${selectedCategory === 'all' ? 'active' : ''}`}
 onClick={() => handleCategoryChange('all')}
 >
-<span className="category-icon">⌂</span>
-<span>Всё</span>
+Всё
 </button>
 
-{categories.map((category) => {
-const icons = {
-furniture: '🪑',
-decor: '🪴',
-lighting: '💡',
-textiles: '🧶',
-};
-
-return (
+{categories.map((category) => (
 <button
 key={category.id}
 className={`category-button ${selectedCategory === category.id ? 'active' : ''}`}
 onClick={() => handleCategoryChange(category.id)}
 >
-<span className="category-icon">
-{icons[category.id] || '•'}
-</span>
-<span>{category.name}</span>
+{category.name}
 </button>
-);
-})}
+))}
 </div>
 
 
