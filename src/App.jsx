@@ -952,19 +952,22 @@ onClose={ () => setIsMobileCatalogOpen (false)  }
 />
 
 <section className="room-section">
+    
 <div className="room-heading">
-<div>
+<button
+className="mobile-catalog-open-button"
+onClick={() => setIsMobileCatalogOpen(true)}
+>
+Каталог
+</button>
+
+<div className="room-heading-title">
 <h1>{currentRoom?.name ?? 'Моя комната'}</h1>
 <p className="muted">
 Создайте интерьер своей мечты
 </p>
 </div>
-<button
-className="mobile-catalog-open-button"
-onClick={() => setIsMobileCatalogOpen(true)}
->
-☷ Каталог
-</button>
+
 <select
 value={currentRoomId}
 onChange={event => switchRoom(event.target.value)}
@@ -976,8 +979,6 @@ aria-label="Выбрать комнату"
 </option>
 ))}
 </select>
-
-
 </div>
 
 <div
