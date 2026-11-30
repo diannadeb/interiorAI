@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import './App.css';
-
+import ProductCatalog from './components/ProductCatalog';
 import Room3D from './components/Room3D';
 import { getRooms } from './store/roomStore';
 import { products } from './data/products';
@@ -917,44 +917,15 @@ interior<span>AI</span>
 </header>
 
 <main className="workspace">
-<aside className="sidebar">
-<h2>Каталог</h2>
-<p className="muted">Предметы интерьера</p>
 
-<input
-className="search"
-placeholder="Найти мебель..."
-value={search}
-onChange={event => setSearch(event.target.value)}
+
+<ProductCatalog
+products={products}
+categories={categories}
+search={search}
+onSearchChange={setSearch}
+onAddProduct={addProduct}
 />
-
-<div className="product-list">
-{filteredProducts.map(product => (
-<div className="product" key={product.id}>
-<div className="product-icon">{product.emoji}</div>
-
-<div className="product-info">
-<strong>{product.name}</strong>
-<span>
-{product.price.toLocaleString('ru-RU')} ₽
-</span>
-</div>
-
-<button
-onClick={() => addProduct(product)}
-disabled={!product.model3D}
-title={
-!product.model3D
-? 'Для этого товара ещё нет 3D-модели'
-: 'Добавить в комнату'
-}
->
-+
-</button>
-</div>
-))}
-</div>
-</aside>
 
 <section className="room-section">
 <div className="room-heading">

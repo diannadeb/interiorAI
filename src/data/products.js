@@ -5,7 +5,7 @@ name: 'Диван Reversi',
 category: 'furniture',
 subcategory: 'sofas',
 description: 'Современный мягкий диван',
-images: '/images/sofaImage.PNG',
+image: '/images/sofaImage.PNG',
 model3D: '/models/sofa.glb',
 price: 45000,
 attributes: {
