@@ -6,6 +6,7 @@ categories,
 search,
 onSearchChange,
 onAddProduct,
+onClose,
 }) {
 const [selectedCategory, setSelectedCategory] = useState('all');
 
@@ -72,7 +73,19 @@ current.includes(subcategoryId)
 return (
 <aside className="sidebar catalog">
 <div className="catalog-top">
+
+<div className="catalog-heading">
 <h2>Каталог</h2>
+
+<button
+className="catalog-close-button"
+onClick={onClose}
+aria-label="Закрыть каталог"
+>
+×
+</button>
+</div>
+
 <p className="catalog-subtitle">
 Выбирай предметы для своей комнаты
 </p>

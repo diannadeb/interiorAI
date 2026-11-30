@@ -19,6 +19,10 @@ objectsCollide,
 function App() {
 const [search, setSearch] = useState('');
 
+const [isMobileCatalogOpen, setIsMobileCatalogOpen] = useState(false);
+
+const [isCatalogCollapsed, setIsCatalogCollapsed] = useState(false);
+
 const [rooms, setRooms] = useState(() =>
 getRooms().map(room => ({
 ...room,
@@ -916,8 +920,27 @@ interior<span>AI</span>
 </div>
 </header>
 
-<main className="workspace">
+<main
+className={`workspace ${
+isCatalogCollapsed ? 'catalog-collapsed' : ''
+} ${isMobileCatalogOpen ? 'mobile-catalog-open' : ''}`}
+>
+<button
+className="catalog-toggle-button"
+onClick={() => setIsCatalogCollapsed(value => !value)}
+aria-label={isCatalogCollapsed ? 'Показать каталог' : 'Свернуть каталог'}
+title={isCatalogCollapsed ? 'Показать каталог' : 'Свернуть каталог'}
+>
+{isCatalogCollapsed ? '›' : '‹'}
+</button>
 
+{isMobileCatalogOpen && (
+<button
+className="catalog-backdrop"
+onClick={() => setIsMobileCatalogOpen(false)}
+aria-label="Закрыть каталог"
+/>
+)}
 
 <ProductCatalog
 products={products}
@@ -925,6 +948,7 @@ categories={categories}
 search={search}
 onSearchChange={setSearch}
 onAddProduct={addProduct}
+onClose={ () => setIsMobileCatalogOpen (false)  }
 />
 
 <section className="room-section">
@@ -935,7 +959,12 @@ onAddProduct={addProduct}
 Создайте интерьер своей мечты
 </p>
 </div>
-
+<button
+className="mobile-catalog-open-button"
+onClick={() => setIsMobileCatalogOpen(true)}
+>
+☷ Каталог
+</button>
 <select
 value={currentRoomId}
 onChange={event => switchRoom(event.target.value)}
@@ -947,6 +976,8 @@ aria-label="Выбрать комнату"
 </option>
 ))}
 </select>
+
+
 </div>
 
 <div
@@ -1038,6 +1069,7 @@ onChange={event => setSearch(event.target.value)}
 </div>
 </section>
 </main>
+
 </div>
 );
 }

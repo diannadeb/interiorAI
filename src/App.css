@@ -513,3 +513,795 @@ cursor: pointer;
 .filter-done-button:hover {
 background: #514d42;
 }
+/* ==================================
+INTERIOR AI — НОВЫЙ ИНТЕРФЕЙС
+================================== */
+
+.workspace {
+display: grid;
+grid-template-columns: 340px minmax(0, 1fr);
+min-height: calc(100vh - 72px);
+transition: grid-template-columns 0.25s ease;
+}
+
+.workspace.catalog-collapsed {
+grid-template-columns: 0 minmax(0, 1fr);
+}
+
+.workspace.catalog-collapsed .catalog {
+display: none;
+}
+
+.catalog {
+width: 340px;
+min-width: 0;
+padding: 26px 20px;
+background: #fff;
+border-right: 1px solid #eae8e1;
+}
+
+.catalog h2 {
+font-size: 22px;
+letter-spacing: -0.5px;
+}
+
+.catalog-subtitle {
+margin-bottom: 20px;
+color: #929087;
+font-size: 12px;
+}
+
+.catalog-search {
+margin-bottom: 5px;
+}
+
+.product-list {
+margin-top: 12px;
+padding: 8px 2px 20px;
+}
+
+.product-grid {
+gap: 13px;
+}
+
+.product-card {
+border: 1px solid #ece9e2;
+border-radius: 15px;
+background: #fff;
+transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.product-card:hover {
+transform: translateY(-2px);
+box-shadow: 0 7px 20px #39372f10;
+}
+
+.product-image-wrap {
+height: 140px;
+padding: 12px;
+background: #f7f6f2;
+}
+
+.product-card-info {
+padding: 11px;
+}
+
+.product-card-text strong {
+color: #33332d;
+font-size: 12px;
+}
+
+.product-card-text span {
+color: #827b6e;
+font-size: 12px;
+font-weight: 600;
+}
+
+.product-add-button {
+width: 34px;
+height: 34px;
+border-radius: 11px;
+background: #39372f;
+font-size: 22px;
+transition: background 0.2s, transform 0.2s;
+}
+
+.product-add-button:hover:not(:disabled) {
+background: #817456;
+transform: scale(1.05);
+}
+
+.category-button {
+padding: 8px 12px;
+border-radius: 9px;
+}
+
+.category-button.active {
+background: #39372f;
+}
+
+.catalog-toggle-button {
+flex-shrink: 0;
+padding: 10px 13px;
+border: 1px solid #e8e4da;
+border-radius: 10px;
+background: #fff;
+color: #6d6557;
+font-size: 12px;
+font-weight: 600;
+transition: background 0.2s;
+}
+
+.catalog-toggle-button:hover {
+background: #f3f0e9;
+}
+
+.room-heading {
+align-items: center;
+}
+
+.room-heading > div {
+min-width: 0;
+}
+
+.room-heading select {
+max-width: 230px;
+min-width: 175px;
+padding: 12px 36px 12px 14px;
+border: 1px solid #e7e3d9;
+border-radius: 11px;
+background-color: #fff;
+color: #49483f;
+font-size: 13px;
+font-weight: 600;
+}
+
+.room {
+height: min(66vh, 680px);
+min-height: 390px;
+padding: 8px;
+border: 1px solid #e4e0d6;
+border-radius: 18px;
+background: #e9e6de;
+box-shadow: 0 8px 28px #514a3610;
+}
+
+.room canvas {
+display: block;
+width: 100%;
+height: 100%;
+}
+
+.room-footer {
+color: #85847a;
+}
+
+.room-footer button {
+padding: 8px 12px;
+border-radius: 9px;
+color: #8d7959;
+transition: background 0.2s;
+}
+
+.room-footer button:hover {
+background: #ece8df;
+}
+
+.ai-search {
+display: flex;
+align-items: center;
+gap: 20px;
+padding: 19px 21px;
+border: 1px solid #eae8e1;
+border-radius: 15px;
+background: #fff;
+}
+
+.ai-search > div {
+flex-shrink: 0;
+}
+
+.ai-search input {
+max-width: 440px;
+margin: 0;
+}
+
+.mobile-bottom-nav {
+display: none;
+}
+
+/* ==================================
+ПЛАНШЕТЫ
+================================== */
+
+@media (max-width: 1000px) and (min-width: 701px) {
+.workspace {
+grid-template-columns: 290px minmax(0, 1fr);
+}
+
+.catalog {
+width: 290px;
+padding: 22px 14px;
+}
+
+.room-section {
+padding: 24px 20px;
+}
+
+.room-heading {
+flex-wrap: wrap;
+}
+
+.catalog-toggle-button {
+order: 3;
+}
+
+.ai-search {
+align-items: stretch;
+flex-direction: column;
+}
+
+.ai-search input {
+max-width: none;
+}
+}
+
+/* ==================================
+МОБИЛЬНАЯ ВЕРСИЯ
+================================== */
+
+@media (max-width: 700px) {
+html,
+body,
+#root {
+min-height: 100%;
+height: 100%;
+}
+
+.app {
+height: 100dvh;
+min-height: 0;
+overflow: hidden;
+}
+
+.topbar {
+height: 58px;
+min-height: 58px;
+padding: 0 18px;
+}
+
+.logo {
+font-size: 22px;
+}
+
+.topbar-right {
+font-size: 12px;
+}
+
+.workspace,
+.workspace.catalog-collapsed {
+position: relative;
+display: block;
+flex: 1;
+min-height: 0;
+overflow: hidden;
+}
+
+.workspace .catalog {
+display: none;
+}
+
+.workspace.mobile-catalog-active .catalog {
+display: flex;
+position: absolute;
+inset: 0;
+width: 100%;
+height: 100%;
+padding: 19px 15px 15px;
+border: 0;
+overflow: hidden;
+}
+
+.workspace.mobile-room-active .room-section {
+display: flex;
+}
+
+.workspace.mobile-catalog-active .room-section {
+display: none;
+}
+
+.catalog-top {
+padding-bottom: 4px;
+}
+
+.catalog h2 {
+margin-bottom: 5px;
+font-size: 21px;
+}
+
+.catalog-subtitle {
+margin-bottom: 15px;
+}
+
+.catalog-search {
+padding: 12px;
+}
+
+.catalog-categories {
+flex-wrap: nowrap;
+overflow-x: auto;
+padding-bottom: 5px;
+scrollbar-width: none;
+}
+
+.catalog-categories::-webkit-scrollbar {
+display: none;
+}
+
+.category-button {
+flex-shrink: 0;
+}
+
+.product-list {
+flex: 1;
+min-height: 0;
+overflow-y: auto;
+padding: 9px 2px 25px;
+}
+
+.product-grid {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 11px;
+}
+
+.product-image-wrap {
+height: 125px;
+}
+
+.product-card {
+border-radius: 13px;
+}
+
+.product-card-info {
+padding: 9px;
+}
+
+.product-add-button {
+width: 32px;
+height: 32px;
+}
+
+.room-section {
+height: 100%;
+min-height: 0;
+padding: 18px 13px 12px;
+flex-direction: column;
+overflow-y: auto;
+}
+
+.room-heading {
+display: flex;
+align-items: center;
+justify-content: space-between;
+flex-direction: row;
+gap: 8px;
+}
+
+.room-heading h1 {
+margin-bottom: 4px;
+font-size: 21px;
+}
+
+.room-heading .muted {
+margin-bottom: 0;
+font-size: 11px;
+}
+
+.room-heading select {
+min-width: 0;
+max-width: 47%;
+padding: 10px 28px 10px 10px;
+font-size: 11px;
+}
+
+.catalog-toggle-button {
+display: none;
+}
+
+.room {
+flex: 1;
+height: auto;
+min-height: 280px;
+max-height: 520px;
+margin-top: 15px;
+padding: 5px;
+border-radius: 15px;
+}
+
+.room-footer {
+margin: 11px 1px 14px;
+font-size: 11px;
+}
+
+.room-footer button {
+font-size: 11px;
+}
+
+.ai-search {
+flex-direction: column;
+align-items: stretch;
+gap: 10px;
+padding: 14px;
+margin-bottom: 5px;
+}
+
+.ai-search strong {
+font-size: 13px;
+}
+
+.ai-search .muted {
+font-size: 11px;
+}
+
+.ai-search input {
+max-width: none;
+padding: 11px 12px;
+font-size: 12px;
+}
+
+.mobile-bottom-nav {
+z-index: 30;
+display: flex;
+flex-shrink: 0;
+height: 66px;
+padding: 5px 12px max(5px, env(safe-area-inset-bottom));
+background: #fff;
+border-top: 1px solid #eae8e1;
+box-shadow: 0 -5px 20px #39372f08;
+}
+
+.mobile-bottom-nav button {
+display: flex;
+flex: 1;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 3px;
+border: 0;
+border-radius: 11px;
+background: transparent;
+color: #929087;
+font-size: 11px;
+font-weight: 500;
+}
+
+.mobile-bottom-nav button.active {
+color: #716044;
+background: #f3f0e9;
+font-weight: 700;
+}
+
+.nav-icon {
+font-size: 22px;
+line-height: 1;
+}
+}
+
+@media (max-width: 380px) {
+.room-heading {
+align-items: flex-start;
+}
+
+.room-heading select {
+max-width: 45%;
+}
+
+.product-image-wrap {
+height: 108px;
+}
+}
+/* Исправление сворачивания каталога на компьютере */
+
+/* Сворачивание каталога — исправленная версия */
+
+@media (min-width: 701px) {
+.workspace {
+--catalog-width: 340px;
+position: relative;
+display: grid;
+grid-template-columns: var(--catalog-width) minmax(0, 1fr);
+min-width: 0;
+transition: grid-template-columns 0.25s ease;
+}
+
+.workspace.catalog-collapsed {
+grid-template-columns: minmax(0, 1fr);
+}
+
+.workspace.catalog-collapsed > .catalog {
+display: none;
+}
+
+.workspace > .room-section {
+grid-column: 2;
+min-width: 0;
+width: 100%;
+}
+
+.workspace.catalog-collapsed > .room-section {
+grid-column: 1;
+}
+
+.catalog-toggle-button {
+position: absolute;
+z-index: 20;
+top: 22px;
+left: var(--catalog-width);
+transform: translateX(-50%);
+
+display: flex;
+align-items: center;
+justify-content: center;
+
+width: 30px;
+height: 38px;
+padding: 0;
+
+border: 1px solid #e8e4da;
+border-radius: 9px;
+background: #fff;
+color: #625e57;
+
+font-size: 24px;
+line-height: 1;
+cursor: pointer;
+box-shadow: 0 2px 8px rgba(40, 35, 25, 0.08);
+}
+
+.workspace.catalog-collapsed .catalog-toggle-button {
+left: 0;
+transform: none;
+}
+
+.room-section,
+.room {
+min-width: 0;
+}
+
+.room {
+width: 100%;
+}
+
+.room canvas {
+display: block;
+width: 100% !important;
+height: 100% !important;
+}
+}
+
+@media (min-width: 701px) and (max-width: 1000px) {
+.workspace {
+--catalog-width: 290px;
+grid-template-columns: var(--catalog-width) minmax(0, 1fr);
+}
+}
+
+@media (max-width: 700px) {
+.catalog-toggle-button {
+display: none;
+}
+}
+/* Мобильная комната — увеличенная рабочая область */
+
+@media (max-width: 700px) {
+.workspace.mobile-room-active .room-section {
+display: flex;
+flex-direction: column;
+height: 100%;
+min-height: 0;
+padding: 10px 10px 6px;
+overflow: hidden;
+gap: 8px;
+}
+
+.workspace.mobile-room-active .room-heading {
+flex-shrink: 0;
+min-height: 48px;
+margin: 0;
+}
+
+.workspace.mobile-room-active .room {
+flex: 1 1 auto;
+width: 100%;
+height: auto;
+min-height: 0;
+max-height: none;
+margin: 0;
+padding: 3px;
+border-radius: 12px;
+overflow: hidden;
+touch-action: none;
+}
+
+.workspace.mobile-room-active .room canvas {
+display: block;
+width: 100% !important;
+height: 100% !important;
+touch-action: none;
+}
+
+.workspace.mobile-room-active .room-footer {
+flex-shrink: 0;
+margin: 0 2px;
+min-height: 32px;
+}
+
+.workspace.mobile-room-active .ai-search {
+flex-shrink: 0;
+margin: 0 0 3px;
+padding: 10px 12px;
+gap: 6px;
+}
+
+.workspace.mobile-room-active .ai-search .muted {
+display: none;
+}
+
+.workspace.mobile-room-active .ai-search input {
+padding: 10px;
+}
+}
+
+/* =================================
+МОБИЛЬНЫЙ ВЫДВИЖНОЙ КАТАЛОГ
+================================= */
+
+.catalog-heading {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 12px;
+}
+
+.catalog-close-button {
+display: none;
+}
+
+.mobile-catalog-open-button {
+display: none;
+}
+
+.catalog-backdrop {
+display: none;
+}
+
+@media (max-width: 700px) {
+.workspace,
+.workspace.catalog-collapsed {
+position: relative;
+display: block;
+overflow: hidden;
+min-height: 0;
+}
+
+/* Комната всегда остаётся видимой */
+.workspace .room-section,
+.workspace.mobile-catalog-open .room-section {
+display: flex;
+width: 100%;
+height: 100%;
+min-height: 0;
+}
+
+/* Каталог закрыт по умолчанию */
+.workspace > .catalog {
+display: none;
+}
+
+/* Выдвижная панель */
+.workspace.mobile-catalog-open > .catalog {
+display: flex;
+position: absolute;
+z-index: 41;
+top: 0;
+left: 0;
+bottom: 0;
+
+width: min(86%, 360px);
+height: 100%;
+min-width: 0;
+padding: 18px 14px;
+
+background: #fff;
+border: none;
+border-right: 1px solid #e8e4da;
+border-radius: 0 16px 16px 0;
+box-shadow: 12px 0 35px rgba(30, 28, 22, 0.15);
+
+overflow: hidden;
+animation: catalogSlideIn 0.22s ease-out;
+}
+
+@keyframes catalogSlideIn {
+from {
+transform: translateX(-100%);
+}
+to {
+transform: translateX(0);
+}
+}
+
+/* Затемнение комнаты */
+.workspace.mobile-catalog-open .catalog-backdrop {
+display: block;
+position: absolute;
+z-index: 40;
+inset: 0;
+width: 100%;
+height: 100%;
+border: 0;
+border-radius: 0;
+background: rgba(25, 25, 22, 0.38);
+}
+
+.catalog-heading {
+margin-bottom: 5px;
+}
+
+.catalog-heading h2 {
+margin: 0;
+}
+
+.catalog-close-button {
+display: flex;
+align-items: center;
+justify-content: center;
+flex-shrink: 0;
+
+width: 36px;
+height: 36px;
+
+border: 0;
+border-radius: 10px;
+background: #f3f1ec;
+color: #514d43;
+font-size: 25px;
+}
+
+/* Кнопка открытия каталога */
+.mobile-catalog-open-button {
+display: flex;
+align-items: center;
+justify-content: center;
+flex-shrink: 0;
+
+padding: 10px 12px;
+border: 1px solid #e8e4da;
+border-radius: 10px;
+background: #fff;
+color: #514d43;
+font-size: 12px;
+font-weight: 600;
+}
+
+/* Старую нижнюю навигацию не используем */
+.mobile-bottom-nav {
+display: none !important;
+}
+
+/* Каталог прокручивается независимо */
+.workspace.mobile-catalog-open .product-list {
+flex: 1;
+min-height: 0;
+overflow-y: auto;
+}
+
+.workspace.mobile-catalog-open .catalog-top {
+flex-shrink: 0;
+}
+
+/* На телефоне не показываем десктопную стрелку */
+.catalog-toggle-button {
+display: none;
+}
+}
