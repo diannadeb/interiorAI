@@ -351,3 +351,165 @@ color: #fff;
 border-color: #39372f;
 font-weight: 600;
 }
+
+.catalog-filter-toolbar {
+display: flex;
+align-items: center;
+gap: 12px;
+margin: 8px 0 12px;
+}
+
+.filter-open-button {
+display: flex;
+align-items: center;
+gap: 9px;
+padding: 9px 14px;
+border: 1px solid #e6e1d9;
+border-radius: 10px;
+background: #fff;
+color: #48443d;
+font-size: 13px;
+cursor: pointer;
+transition: 0.2s ease;
+}
+
+.filter-open-button:hover,
+.filter-open-button.has-filters {
+background: #eee8df;
+border-color: #cfc2b1;
+}
+
+.filter-button-icon {
+font-size: 17px;
+}
+
+.filter-counter {
+display: flex;
+align-items: center;
+justify-content: center;
+width: 19px;
+height: 19px;
+border-radius: 50%;
+background: #39372f;
+color: white;
+font-size: 11px;
+}
+
+.filter-reset-button {
+border: none;
+background: none;
+color: #817568;
+font-size: 12px;
+cursor: pointer;
+}
+
+.filter-panel {
+margin-bottom: 14px;
+padding: 15px;
+border: 1px solid #e8e2d9;
+border-radius: 14px;
+background: #fff;
+box-shadow: 0 8px 24px rgba(45, 39, 30, 0.08);
+}
+
+.filter-panel-header {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+margin-bottom: 16px;
+}
+
+.filter-panel-header strong {
+font-size: 15px;
+color: #39372f;
+}
+
+.filter-panel-header p {
+margin: 5px 0 0;
+color: #969087;
+font-size: 11px;
+}
+
+.filter-close-button {
+border: none;
+background: none;
+color: #777;
+font-size: 24px;
+cursor: pointer;
+}
+
+.filter-group {
+margin-bottom: 17px;
+}
+
+.filter-group-title {
+margin-bottom: 9px;
+color: #82796d;
+font-size: 12px;
+font-weight: 600;
+}
+
+.filter-options {
+display: flex;
+flex-wrap: wrap;
+gap: 7px;
+}
+
+.filter-option {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 8px 11px;
+border: 1px solid #e9e5df;
+border-radius: 9px;
+background: #faf9f7;
+color: #625e57;
+font-size: 12px;
+cursor: pointer;
+transition: 0.2s ease;
+}
+
+.filter-option:hover {
+border-color: #c9bba8;
+background: #f3efe9;
+}
+
+.filter-option.selected {
+border-color: #b8a58d;
+background: #eae2d7;
+color: #453b30;
+font-weight: 600;
+}
+
+.filter-check {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+width: 16px;
+height: 16px;
+border-radius: 5px;
+background: #eeeae4;
+color: transparent;
+font-size: 11px;
+}
+
+.filter-option.selected .filter-check {
+background: #514638;
+color: white;
+}
+
+.filter-done-button {
+width: 100%;
+margin-top: 4px;
+padding: 11px;
+border: none;
+border-radius: 9px;
+background: #39372f;
+color: white;
+font-size: 13px;
+cursor: pointer;
+}
+
+.filter-done-button:hover {
+background: #514d42;
+}

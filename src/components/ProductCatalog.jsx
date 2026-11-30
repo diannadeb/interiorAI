@@ -8,7 +8,9 @@ onSearchChange,
 onAddProduct,
 }) {
 const [selectedCategory, setSelectedCategory] = useState('all');
-const [selectedSubcategory, setSelectedSubcategory] = useState('all');
+
+const [selectedSubcategories, setSelectedSubcategories] = useState([]);
+const [showFilters, setShowFilters] = useState(false);
 
 const currentCategory = categories.find(
 (category) => category.id === selectedCategory
@@ -20,8 +22,8 @@ selectedCategory === 'all' ||
 product.category === selectedCategory;
 
 const matchesSubcategory =
-selectedSubcategory === 'all' ||
-product.subcategory === selectedSubcategory;
+selectedSubcategories.length === 0 ||
+selectedSubcategories.includes(product.subcategory);
 
 const query = search.trim().toLowerCase();
 
@@ -57,7 +59,14 @@ matchesSearch
 
 function handleCategoryChange(categoryId) {
 setSelectedCategory(categoryId);
-setSelectedSubcategory('all');
+setSelectedSubcategories([]);
+}
+function toggleSubcategory(subcategoryId) {
+setSelectedSubcategories((current) =>
+current.includes(subcategoryId)
+? current.filter((id) => id !== subcategoryId)
+: [...current, subcategoryId]
+);
 }
 
 return (
@@ -96,36 +105,96 @@ onClick={() => handleCategoryChange(category.id)}
 </div>
 
 
-{currentCategory && (
-<div className="catalog-subcategories">
+<div className="catalog-filter-toolbar">
 <button
-className={
-selectedSubcategory === 'all'
-? 'subcategory-button active'
-: 'subcategory-button'
-}
-onClick={() => setSelectedSubcategory('all')}
+className={`filter-open-button ${
+selectedSubcategories.length > 0 ? 'has-filters' : ''
+}`}
+onClick={() => setShowFilters((value) => !value)}
 >
-Все
+<span>Фильтры</span>
+<span className="filter-button-icon">☷</span>
+
+{selectedSubcategories.length > 0 && (
+<span className="filter-counter">
+{selectedSubcategories.length}
+</span>
+)}
 </button>
 
-{currentCategory.subcategories.map((subcategory) => (
+{selectedSubcategories.length > 0 && (
+<button
+className="filter-reset-button"
+onClick={() => setSelectedSubcategories([])}
+>
+Сбросить
+</button>
+)}
+</div>
+
+{showFilters && (
+<div className="filter-panel">
+<div className="filter-panel-header">
+<div>
+<strong>Подкатегории</strong>
+<p>Можно выбрать несколько вариантов</p>
+</div>
+
+<button
+className="filter-close-button"
+onClick={() => setShowFilters(false)}
+aria-label="Закрыть фильтры"
+>
+×
+</button>
+</div>
+
+{(selectedCategory === 'all'
+? categories
+: categories.filter(
+(category) => category.id === selectedCategory
+)
+).map((category) => (
+<div className="filter-group" key={category.id}>
+<div className="filter-group-title">
+{category.name}
+</div>
+
+<div className="filter-options">
+{category.subcategories.map((subcategory) => {
+const isSelected = selectedSubcategories.includes(
+subcategory.id
+);
+
+return (
 <button
 key={subcategory.id}
-className={
-selectedSubcategory === subcategory.id
-? 'subcategory-button active'
-: 'subcategory-button'
-}
-onClick={() =>
-setSelectedSubcategory(subcategory.id)
-}
+className={`filter-option ${
+isSelected ? 'selected' : ''
+}`}
+onClick={() => toggleSubcategory(subcategory.id)}
 >
-{subcategory.name}
+<span>{subcategory.name}</span>
+
+<span className="filter-check">
+{isSelected ? '✓' : ''}
+</span>
 </button>
+);
+})}
+</div>
+</div>
 ))}
+
+<button
+className="filter-done-button"
+onClick={() => setShowFilters(false)}
+>
+Готово
+</button>
 </div>
 )}
+
 
 <div className="catalog-count">
 Найдено товаров: {filteredProducts.length}
